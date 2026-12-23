@@ -162,7 +162,7 @@ export default function App() {
         {example && <p className="msg">{w.noWind}</p>}{!phone && (idle ? suggest : plan)}
         {!phone && foot}
       </section>}
-      {!riding && phone && <section className="panel sheet" ref={sheet}>{idle ? suggest : plan}</section>}
+      {!riding && phone && <section className="panel sheet" ref={sheet}><small className="credit">{w.credit}</small>{idle ? suggest : plan}</section>}
 
 
       {riding && track && st && <>

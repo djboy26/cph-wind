@@ -4,9 +4,11 @@
 set -uo pipefail
 APK=$1 OUT=$2 APP=io.github.djboy26.medvind.trial IMG="system-images;android-36;google_apis;x86_64"; mkdir -p "$OUT"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
 yes | sdkmanager --licenses >/dev/null 2>&1; sdkmanager --install "$IMG" emulator platform-tools >/dev/null || exit 1
 echo no | avdmanager create avd -f -n t -k "$IMG" -d pixel_7 >/dev/null || exit 1
 emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 -cores 4 > "$OUT/emulator.txt" 2>&1 &
+sleep 5; pgrep -f "avd t" >/dev/null || { cat "$OUT/emulator.txt"; exit 1; }
 timeout 300 adb wait-for-device; for _ in $(seq 100); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
 adb shell settings put global window_animation_scale 0; adb shell settings put system screen_off_timeout 1800000; adb shell svc power stayon true; adb shell dumpsys package com.google.android.webview | grep -m1 versionName
 adb install -r "$APK" || exit 1; adb logcat -c
