@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, medvind]
-    paths: ['src/**', 'apps/**', 'public/data/app/**', 'scripts/native.mjs', 'capacitor.config.ts', 'index.html', 'vite.config.ts', 'package-lock.json', '.github/workflows/apps.yml']
+    paths: ['src/**', 'apps/**', 'public/data/app/**', 'scripts/native.mjs', 'scripts/apps/**', 'capacitor.config.ts', 'index.html', 'vite.config.ts', 'package-lock.json', '.github/workflows/apps.yml']
 
 permissions:
   contents: read
@@ -16,6 +16,7 @@ env:
 
 jobs:
   android:
+    if: ${{ !contains(github.event.head_commit.message, '[iphone]') }}
     runs-on: ubuntu-latest
     concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: true }
     timeout-minutes: 45
@@ -43,7 +44,9 @@ jobs:
         if: always()
         with: { name: android-shots, path: shots }
 
+  # [android] in the commit's first line leaves the Mac alone, [iphone] the other way round.
   iphone:
+    if: ${{ !contains(github.event.head_commit.message, '[android]') }}
     runs-on: macos-26
     timeout-minutes: 45
     steps:
