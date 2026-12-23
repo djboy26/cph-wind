@@ -5,6 +5,8 @@ const list = await (await fetch('http://127.0.0.1:9222/json')).json(), page = li
 await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
 let n = 0; const ask = (f) => new Promise((ok) => { const id = ++n; ws.addEventListener('message', (m) => { const d = JSON.parse(m.data); if (d.id === id) ok(d.result?.result?.value ?? d); }); ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: `(${f})()`, returnByValue: true, awaitPromise: true } })); });
 const say = (l, v) => console.log(l, JSON.stringify(v));
+// ask.mjs press "<words>" presses the button that says so, and stops there.
+if (process.argv[2] === 'press') { say('pressed', await ask(`() => { const b = [...document.querySelectorAll('button')].find((q) => new RegExp('^(?:${process.argv[3]})$').test(q.textContent)); b?.click(); return b?.textContent ?? 'no such button'; }`)); ws.close(); process.exit(0); }
 say('chip', await ask(() => {
   const e = window.__ride; if (!e) return 'no engine'; const r = e.renderer, gl = r.getContext(), q = gl.getExtension('WEBGL_debug_renderer_info'), p = (n) => gl.getParameter(gl[n]);
   return { agent: navigator.userAgent, chip: q && gl.getParameter(q.UNMASKED_RENDERER_WEBGL), units: p('MAX_TEXTURE_IMAGE_UNITS'), size: p('MAX_TEXTURE_SIZE'), fragUniforms: p('MAX_FRAGMENT_UNIFORM_VECTORS'), samples: p('MAX_SAMPLES'), float: !!gl.getExtension('EXT_color_buffer_float'), lost: gl.isContextLost(), error: gl.getError(), window: [innerWidth, innerHeight, devicePixelRatio], probe: e.probe(), exposure: r.toneMappingExposure,
