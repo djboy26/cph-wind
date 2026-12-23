@@ -119,3 +119,26 @@ abbreviations, one or two slips, house number and postcode.
 rider is going. New addresses appear only when the extract is refreshed. It covers the map's area;
 the world (Milestone 2) needs one list per city or a server.
 
+
+## D7. The Danish state's aerial photo and height model (2026-12-23)
+
+**Context.** The 3D city was drawn from the map: colours from a palette, three building heights in
+four guessed. DJ found it cartoony, and the wind model used the same guesses.
+
+**Options.** Keep improving the drawing; a commercial photorealistic city (a key, a price per view,
+no say over light or offline use); the city's own 3D model of 2013; the state's free data on
+Datafordeler.
+
+**Decision.** Datafordeler: GeoDanmark's spring photo of 2026 and Danmarks Højdemodel, with DJ's own
+free key, which stays in a file on his laptop outside git and never reaches the app. `scripts/geo/`:
+`fetch.mjs` downloads, `measure.py` reads eaves, roofs and trees off the scan, `photo.py` takes the
+photo's own sun and shade out so the app can light it for any hour, `building_heights.py` gives the
+wind model the same heights. The app carries the finished pictures (24 MB in 460 tiles, loaded as
+they come into view).
+
+**Consequences.** In the inner city (6.4 by 7.4 km) 24,836 of the wind model's buildings are now
+measured. The old heights were more than 3 m off for 72 % of them; the middle height-to-width ratio
+of its streets goes from 0.50 to 0.63, and 34 % of street pieces change shelter class. Outside that
+area heights are still from the map or estimated, so there is a seam. Both sources must be credited
+on screen, with the date they were fetched. A new photo comes each spring: run the scripts again.
+The street model itself is still not validated at street level.

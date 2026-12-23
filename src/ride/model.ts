@@ -1,10 +1,12 @@
 // src/ride/model.ts
-// Draws the light city model (modelMesh.ts): walls and roofs, one ground sheet whose streets, parks
-// and shade are baked into a picture, trees, and the rest of the region behind them. About a tenth
-// of the triangles of the street-level tiles, which cut themselves a hole in it where they are shown.
+// Draws the light city model (modelMesh.ts): every building with its measured height, one ground sheet,
+// trees where they stand, and the rest of the region behind them. Ground and roofs wear the aerial photo
+// (its own sun and shade taken out by scripts/geo/photo.py), sharp close up through aerial.ts. The
+// street-level tiles of the film cut themselves a hole in it where they are shown.
 
 import * as THREE from 'three';
 import { dataUrl } from '../data/base';
+import { AERIAL, Aerial } from './aerial';
 import { patch, shared } from './materials';
 import { ROOF, UNIT, type Boxes, type ModelMeta, type PieceMesh, type Trees } from './modelMesh';
 import type { ModelOut } from './modelWorker';
@@ -16,8 +18,13 @@ const blank = (v: number[]) => { const t = new THREE.DataTexture(new Uint8Array(
 const hole = {
   /** Which of the resting picture's passes is being drawn, 0 while moving: thin twigs are then drawn in dots that average out. */
   uPass: { value: 0 },
-  /** How much of a thing's own colour is kept, 0..1. */
+  /** How much of a wall's own colour is kept, 0..1. */
   uVivid: { value: 0.3 },
+  /** The photo's brightness as the colour of a surface, and how much of its colour is kept. */
+  uPrint: { value: new THREE.Vector2(0.84, 1.12) },
+  /** Streets of the region, for their light after dark. */
+  uWideRoad: { value: blank([0, 0, 0, 255]) },
+  ...({} as Aerial['uniforms']),
   uMask: { value: null as THREE.DataTexture | null }, uGrid: { value: new THREE.Vector4(0, 0, 1, 1) },
   uGround: { value: blank([120, 118, 112, 255]) }, uLand: { value: blank([255, 255, 255, 255]) }, uNear: { value: new THREE.Vector4(0, 0, 1, 1) },
   uWide: { value: blank([120, 118, 112, 255]) }, uWideLand: { value: blank([255, 255, 255, 255]) }, uWideR: { value: new THREE.Vector4(0, 0, 1, 1) },
@@ -25,6 +32,10 @@ const hole = {
 const withHole = <M extends THREE.Material>(m: M): M => { const inner = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { inner.call(m, s, r); Object.assign(s.uniforms, hole); }; return m; };
 /** Low winter light and city air leave little colour: tile is brown grey before it is red, a lawn is grey green. */
 const CALM = 'uniform float uVivid; vec3 calm(vec3 c, float k) { float l = dot(c, vec3(0.3, 0.55, 0.15)); return mix(vec3(l), c, k); }';
+
+/** The photo at a place on the ground, as deep as the camera can see into it. */
+const PHOTO = `uniform sampler2D uGround, uWide; uniform vec4 uNear, uWideR; uniform vec2 uPrint; ${CALM} ${AERIAL}
+  vec3 fromAbove(vec2 p) { vec2 un = (p - uNear.xy) / uNear.zw, uw = (p - uWideR.xy) / uWideR.zw; float k = inMap(un); vec3 c = mix(texture2D(uWide, uw).rgb, texture2D(uGround, un).rgb, k); if (k > 0.99) c = aerial(p, c); return calm(c, uPrint.y) * uPrint.x; }`;
 
 const TAG_VERT = 'if (texelFetch(uMask, ivec2(aTag.xy + 0.5), 0).r > 0.5) transformed = vec3(0.0);';
 
@@ -39,21 +50,16 @@ function buildings() {
   return withHole(patch(m, {
     vertPars: 'attribute vec4 aCol, aTag; uniform sampler2D uMask; varying vec3 vCol; flat varying float vId; varying float vEave; flat varying int vStyle;',
     vert: `vCol = aCol.rgb / 255.0; vStyle = int(aCol.a + 0.5); vId = aTag.z; vEave = aTag.w * 0.25; ${TAG_VERT}`,
-    fragPars: `varying vec3 vCol; flat varying float vId; varying float vEave; flat varying int vStyle; uniform float uLit; ${CALM}`,
+    fragPars: `varying vec3 vCol; flat varying float vId; varying float vEave; flat varying int vStyle; uniform float uLit; ${PHOTO}`,
     color: /* glsl */`
       vec3 b = pow(vCol, vec3(2.2)); gRough = 0.9;
       if (vStyle == ${ROOF}) {
-        float slope = smoothstep(0.985, 0.94, vWNor.y), px = max(fwidth(vWPos.x), fwidth(vWPos.z)), med = 1.0 - smoothstep(0.25, 1.2, px);
-        { float l = dot(b, vec3(0.3, 0.55, 0.15)); b = mix(vec3(mix(0.15, l, 0.55)), b, uVivid); }
-        ${WALL} float course = 1.0 - smoothstep(0.08, 0.45, px); b *= 1.0 - 0.10 * slope * course * step(0.5, fract(y * 2.6)); // courses of tile
-        b *= 0.80 + 0.30 * fb3(vWPos.xz * 0.20 + vId) + 0.12 * (vn(vWPos.xz * 2.2) - 0.5) * med;
-        // Flat roofs carry gravel, hatches and ducts; from above that is what makes them roofs.
-        vec2 q = vWPos.xz * 0.16 + vId * 1.7, c = floor(q), f = abs(fract(q) - 0.5); float kit = step(0.80, h21(c)) * step(max(f.x, f.y), 0.13 + 0.16 * h21(c + 5.0)) * (1.0 - slope); b *= 1.0 + kit * (h21(c + 9.0) > 0.5 ? 0.45 : -0.35) * med;
-        b = mix(b, ${SNOW}, smoothstep(0.30, 0.8, uSnow + (fb3(vWPos.xz * 0.4) - 0.5) * 0.5) * smoothstep(0.30, 0.75, vWNor.y)); b *= 1.0 - 0.22 * uWet; gRough = mix(0.86, 0.4, uWet * 0.7); gSky = 0.98;
+        b = fromAbove(vWPos.xz);
+        b = mix(b, ${SNOW} * (0.80 + 0.75 * min(dot(b, vec3(0.3, 0.55, 0.15)), 0.32)), smoothstep(0.30, 0.8, uSnow + (fb3(vWPos.xz * 0.4) - 0.5) * 0.5) * smoothstep(0.30, 0.75, vWNor.y)); b *= 1.0 - 0.22 * uWet; gRough = mix(0.86, 0.4, uWet * 0.7); gSky = 0.98;
       } else {
         { float l = dot(b, vec3(0.3, 0.55, 0.15)); b = mix(vec3(mix(0.34, l, 0.45)) * vec3(1.02, 1.0, 0.97), b, uVivid); } ${WALL}
         vec2 w = vec2(u / 2.7, y / 3.15), a = fract(w), fw = fwidth(w); float keep = 1.0 - smoothstep(0.25, 0.8, max(fw.x, fw.y)), top = step(y, vEave - 0.7) * step(0.6, y);
-        float win = smoothstep(0.24 - fw.x, 0.24 + fw.x, a.x) * smoothstep(0.76 + fw.x, 0.76 - fw.x, a.x) * smoothstep(0.22 - fw.y, 0.22 + fw.y, a.y) * smoothstep(0.80 + fw.y, 0.80 - fw.y, a.y) * top; if (vStyle == 0) win = 0.0;
+        float win = smoothstep(0.24 - fw.x, 0.24 + fw.x, a.x) * smoothstep(0.76 + fw.x, 0.76 - fw.x, a.x) * smoothstep(0.22 - fw.y, 0.22 + fw.y, a.y) * smoothstep(0.80 + fw.y, 0.80 - fw.y, a.y) * top;
         float glass = mix(0.30 * top, win, keep); vec3 V = normalize(vWPos - cameraPosition), Rf = reflect(V, normalize(vWNor)); vec3 sky = textureLod(uSkyCube, vec3(Rf.x, abs(Rf.y) + 0.1, Rf.z), 3.0).rgb;
         b *= 0.86 + 0.26 * fb3(vec2(u, y) * vec2(0.4, 0.3)); b *= mix(0.74, 1.0, smoothstep(0.0, 3.5, y)); b *= 1.0 - 0.16 * uWet;
         float seen = skySeen(vWPos.xz + vWNor.xz * 3.0), rise = smoothstep(0.0, max(8.0, vEave), y); gSky = mix(pow(seen, 0.9) * 0.92, 1.0, rise * rise);
@@ -74,12 +80,12 @@ function depth() {
 function boxes() {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 });
   return withHole(patch(m, {
-    fragPars: `uniform float uLit; ${CALM}`,
+    fragPars: `uniform float uLit; uniform vec2 uPrint; ${CALM}`,
     color: /* glsl */`
       float up = step(0.5, vWNor.y); vec2 id = floor(vWPos.xz * 0.05); float k = h21(id); ${WALL}
       vec3 wall = k > 0.62 ? vec3(0.30, 0.165, 0.115) : k > 0.3 ? vec3(0.42, 0.37, 0.29) : vec3(0.46, 0.44, 0.40); wall *= 0.8 + 0.35 * h21(id + 3.0); wall = mix(vec3(mix(0.34, dot(wall, vec3(0.3, 0.55, 0.15)), 0.45)), wall, uVivid); vec2 w = vec2(u / 2.7, y / 3.15), fw = fwidth(w);
       float win = step(0.26, fract(w.x)) * step(fract(w.x), 0.74) * step(0.24, fract(w.y)) * step(fract(w.y), 0.8), keep = 1.0 - smoothstep(0.2, 0.7, max(fw.x, fw.y)), glass = mix(0.27, win, keep);
-      vec3 roof = mix(vec3(mix(0.15, dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)), 0.55)), diffuseColor.rgb, uVivid) * (0.78 + 0.34 * fb3(vWPos.xz * 0.15));
+      vec3 roof = calm(diffuseColor.rgb, uPrint.y) * uPrint.x * (0.86 + 0.24 * fb3(vWPos.xz * 0.15));
       diffuseColor.rgb = mix(mix(wall, vec3(0.04), glass * 0.8), mix(roof, ${SNOW}, smoothstep(0.3, 0.7, uSnow)), up); gSky = mix(0.6 + 0.4 * smoothstep(0.0, 12.0, vWPos.y), 1.0, up);
       gEmit = vec3(1.0, 0.86, 0.68) * (1.0 - up) * glass * mix(uLit, step(1.0 - uLit, h21(floor(w) + id)), keep) * 0.030;`,
   }, 'model-boxes'));
@@ -89,19 +95,19 @@ function boxes() {
 function ground() {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, transparent: true });
   return withHole(patch(m, {
-    fragPars: `uniform sampler2D uMask, uGround, uLand, uWide, uWideLand; uniform vec4 uGrid, uNear, uWideR; ${CALM}`,
+    fragPars: `uniform sampler2D uMask, uLand, uWideLand, uWideRoad; ${PHOTO}`,
     color: /* glsl */`
       vec2 p = vWPos.xz, un = (p - uNear.xy) / uNear.zw, uw = (p - uWideR.xy) / uWideR.zw, tg = floor(p / 320.0) - uGrid.xy; float k = inMap(un);
-      vec3 gn = texture2D(uGround, un).rgb, gw = texture2D(uWide, uw).rgb; float ln = texture2D(uLand, un).r, lw = texture2D(uWideLand, uw).r;
+      float ln = texture2D(uLand, un).r, lw = texture2D(uWideLand, uw).r;
       if (all(greaterThanEqual(tg, vec2(0.0))) && all(lessThan(tg, uGrid.zw)) && texelFetch(uMask, ivec2(tg), 0).r > 0.5) discard;
-      vec3 g = mix(gw, gn, k); float land = mix(lw, ln, k), aa = clamp(fwidth(land) * 0.75, 0.04, 0.5), px = max(fwidth(p.x), fwidth(p.y)); diffuseColor.a *= smoothstep(0.5 - aa, 0.5 + aa, land); if (diffuseColor.a < 0.01) discard;
-      float lum = dot(g, vec3(0.3, 0.55, 0.15)), green = smoothstep(0.01, 0.06, g.g - g.b), road = smoothstep(0.17, 0.09, lum) * (1.0 - green), med = 1.0 - smoothstep(0.3, 1.6, px), fine = 1.0 - smoothstep(0.05, 0.3, px);
-      g *= 0.90 + 0.22 * fb3(p * 0.03) + (vn(p * 0.9) - 0.5) * 0.16 * med + (vn(p * 6.0) - 0.5) * 0.16 * fine; g = mix(g, g * mix(vec3(1.18, 1.06, 0.80), vec3(0.86, 0.95, 0.82), fb3(p * 0.11)), green * 0.7); g = calm(g, mix(uVivid, 0.25 + 0.6 * uVivid, green));
+      vec3 g = fromAbove(p); float land = mix(lw, ln, k), aa = clamp(fwidth(land) * 0.75, 0.04, 0.5), px = max(fwidth(p.x), fwidth(p.y)); diffuseColor.a *= smoothstep(0.5 - aa, 0.5 + aa, land); if (diffuseColor.a < 0.01) discard;
+      float lum = dot(g, vec3(0.3, 0.55, 0.15)), green = smoothstep(0.004, 0.03, g.g - g.b), road = smoothstep(0.24, 0.16, lum) * (1.0 - green), fine = 1.0 - smoothstep(0.05, 0.3, px);
+      g *= 1.0 + (vn(p * 6.0) - 0.5) * 0.16 * fine;
       g *= mix(0.62, 1.0, smoothstep(0.5, 0.86, land)); // the quay edge
       g *= mix(1.0, 0.66, uWet * (0.5 + 0.5 * road)); gRough = mix(0.95, 0.5, uWet * road);
-      float s = smoothstep(0.75 - uSnow * 0.75, 1.0 - uSnow * 0.5, fb3(p * 0.35) + 0.18 - 0.42 * road) * step(0.001, uSnow); g = mix(g, ${SNOW}, s * 0.93);
+      float s = smoothstep(0.75 - uSnow * 0.75, 1.0 - uSnow * 0.5, fb3(p * 0.35) + 0.18 - 0.42 * road) * step(0.001, uSnow); g = mix(g, ${SNOW} * (0.74 + 1.0 * min(lum, 0.30)), s * mix(0.93, 0.74, road));
       diffuseColor.rgb = g; float seen = skySeen(p); gSky = mix(0.9, pow(seen, 1.15), k); gSpec = smoothstep(0.2, 0.9, seen);
-      gLamp = (lampAt(p, 0.0, 0.0) * 2.0 * vec3(1.0, 1.09, 1.28)) * k + vec3(1.0, 0.88, 0.72) * uLamps * 0.075 * road * (1.0 - k);`,
+      gLamp = (lampAt(p, 0.0, 0.0) * 2.0 * vec3(1.0, 1.09, 1.28)) * k + vec3(1.0, 0.92, 0.82) * uLamps * 0.075 * texture2D(uWideRoad, uw).r * (1.0 - k);`,
   }, 'model-ground'));
 }
 
@@ -136,7 +142,7 @@ async function picture(name: string, srgb: boolean): Promise<{ t: THREE.Texture;
   t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (!srgb) t.format = THREE.RedFormat; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; t.needsUpdate = true; return { t, b };
 }
 
-export interface ModelOpts { small: boolean; season: Season; kit: TreeKit; /** Called whenever something new can be seen. */ changed: () => void; onMeta: (m: ModelMeta) => void; onSky: (s: { d: Uint8Array; w: number; h: number; r: number[] }) => void }
+export interface ModelOpts { aerial: Aerial; small: boolean; season: Season; kit: TreeKit; /** Called whenever something new can be seen. */ changed: () => void; onMeta: (m: ModelMeta) => void; onSky: (s: { d: Uint8Array; w: number; h: number; r: number[] }) => void }
 
 export class CityModel {
   readonly group = new THREE.Group();
@@ -148,7 +154,7 @@ export class CityModel {
   private readonly o: ModelOpts; private lampsAsked = false; private farAsked = false;
 
   constructor(o: ModelOpts) {
-    this.o = o; const s = o.small ? '-s' : '', bare = o.season === 'bare', leaves = treeMaterial(bare ? o.kit.farMap : null); if (o.season === 'autumn') leaves.color.set('#e8b25a');
+    this.o = o; Object.assign(hole, o.aerial.uniforms); const s = o.small ? '-s' : '', bare = o.season === 'bare', leaves = treeMaterial(bare ? o.kit.farMap : null); if (o.season === 'autumn') leaves.color.set('#e8b25a');
     this.mats = { walls: buildings(), boxes: boxes(), ground: ground(), trees: leaves };
     this.worker.onmessage = (e: MessageEvent<ModelOut>) => this.take(e.data);
     this.worker.postMessage({ model: dataUrl('app/model.bin.gz') });
@@ -169,7 +175,7 @@ export class CityModel {
   private skyCopy: { d: Uint8Array; w: number; h: number } | null = null;
 
   /** The lamp map is only worth its bytes after dark. */
-  lamps() { if (this.lampsAsked) return; this.lampsAsked = true; void picture(`lamps${this.o.small ? '-s' : ''}`, false).then(({ t }) => { shared.uLampMap.value = t; this.o.changed(); }).catch(() => { this.lampsAsked = false; }); }
+  lamps() { if (this.lampsAsked) return; this.lampsAsked = true; void Promise.all([picture(`lamps${this.o.small ? '-s' : ''}`, false).then(({ t }) => { shared.uLampMap.value = t; }), picture('wideroad', false).then(({ t }) => { hole.uWideRoad.value = t; })]).then(() => this.o.changed()).catch(() => { this.lampsAsked = false; }); }
   /** The region beyond the detail, once the first picture stands. */
   region() { if (this.farAsked) return; this.farAsked = true; this.worker.postMessage({ far: dataUrl('app/far.bin.gz') }); }
 
@@ -183,7 +189,7 @@ export class CityModel {
   private take(m: ModelOut) {
     if (m.type === 'error') { console.warn('city model', m.what); return; }
     if (m.type === 'meta') {
-      this.meta = m.meta; const [i0, j0, nx, nz] = m.meta.grid, t = new THREE.DataTexture(new Uint8Array(nx * nz), nx, nz, THREE.RedFormat); t.needsUpdate = true; hole.uMask.value = t; hole.uGrid.value.set(i0, j0, nx, nz);
+      this.meta = m.meta; const [i0, j0, nx, nz] = m.meta.grid, t = new THREE.DataTexture(new Uint8Array(nx * nz), nx, nz, THREE.RedFormat); t.needsUpdate = true; hole.uMask.value = t; hole.uGrid.value.set(i0, j0, nx, nz); this.o.aerial.setGrid(m.meta.grid, m.meta.tiles);
       hole.uNear.value.fromArray(m.meta.near); hole.uWideR.value.fromArray(m.meta.wide); shared.uSkyRect.value.fromArray(m.meta.near); this.sheet(m.meta); if (this.skyCopy) this.o.onSky({ ...this.skyCopy, r: m.meta.near }); this.o.onMeta(m.meta);
     }
     if (m.type === 'pieces') { this.raise(m.pieces); this.step(); }

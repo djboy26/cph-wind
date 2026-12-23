@@ -52,6 +52,7 @@ float fb3(vec2 p) { return vn(p) * 0.5 + vn(p * 2.07 + 3.1) * 0.3 + vn(p * 4.3 +
 
 const COMMON_FRAG = /* glsl */`
 varying vec3 vWPos; varying vec3 vWNor;
+uniform float uCalm;
 uniform sampler2D uSky, uLampMap; uniform vec4 uSkyRect, uBeam; uniform samplerCube uSkyCube; uniform vec3 uKeyDir, uKey, uWind; uniform vec2 uFar; uniform float uTime, uHaze, uLamps, uWet, uSnow, uBeamOn;
 uniform mediump sampler2DArray uTexC, uTexN; uniform float uPhoto, uFilm; uniform vec3 uBounce;
 const float SPAN[12] = float[](${PHOTOS.map((q) => q[1].toFixed(2)).join(', ')});
@@ -74,7 +75,7 @@ vec3 beamAt(vec3 p, vec3 n) { if (uBeamOn <= 0.0) return vec3(0.0); vec2 d = p.x
 
 /** Air between the eye and the thing takes the colour of the sky behind it. */
 export const HAZE_FRAG = /* glsl */`{ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(40.0)); vec3 hv = vWPos - cameraPosition; float hd = length(hv); hv /= hd;
-  float hf = max(1.0 - exp(-hd * uHaze), smoothstep(uFar.x, uFar.y, hd)); gl_FragColor.rgb = mix(gl_FragColor.rgb, textureLod(uSkyCube, vec3(hv.x, 0.035, hv.z), 2.5).rgb, hf); }`;
+  float hf = max(1.0 - exp(-hd * uHaze), smoothstep(uFar.x, uFar.y, hd)); vec3 hc = textureLod(uSkyCube, vec3(hv.x, 0.035, hv.z), 2.5).rgb; gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(vec3(dot(hc, vec3(0.3, 0.55, 0.15))), hc, uCalm), hf); }`;
 
 export interface Patch { vertPars?: string; vert?: string; fragPars?: string; color?: string }
 
@@ -91,7 +92,7 @@ export function patch(m: THREE.MeshStandardMaterial, p: Patch, key: string) {
         #endif
         vWPos = (modelMatrix * wp).xyz; vWNor = normalize(mat3(modelMatrix) * wn);`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${COMMON_FRAG}\nuniform float uCalm;\n${p.fragPars ?? ''}`)
+      .replace('#include <common>', `#include <common>\n${COMMON_FRAG}\n${p.fragPars ?? ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${p.color ?? ''}\n${key.startsWith('model') ? '' : 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))), diffuseColor.rgb, uCalm);'}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (gRough >= 0.0) roughnessFactor = gRough;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + (viewMatrix * vec4(gBump, 0.0)).xyz);')

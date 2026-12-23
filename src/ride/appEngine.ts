@@ -1,10 +1,11 @@
 // src/ride/appEngine.ts
-// The app's view of the city. From above it draws the light model and lets the picture settle when
-// the camera rests; street-level tiles, tree crowns and parked bikes exist only around the rider and
-// a little ahead. Everything about wind, routes, light and riding is RideEngine's.
+// The app's view of the city: the light model in its aerial photo, a picture that settles when the
+// camera rests, sharp photo tiles where it is near. Street-level tiles, tree crowns and parked bikes
+// exist only for a rider at eye level (the film). Wind, routes, light and riding are RideEngine's.
 
 import * as THREE from 'three';
 import { dataUrl } from '../data/base';
+import { Aerial } from './aerial';
 import { parkedBike, plainBike } from './bike';
 import type { TileMesh } from './cityMesh';
 import { RideEngine } from './engine';
@@ -27,7 +28,7 @@ interface Tile { key: string; i: number; j: number; state: 'wait' | 'loading' | 
 export interface Places { onPick: (p: { x: number; z: number }) => void; onRoute: (k: number) => void }
 
 export class AppEngine extends RideEngine {
-  readonly model: CityModel;
+  readonly model: CityModel; readonly aerial: Aerial;
   private readonly low: boolean;
   private readonly picture: StillPicture;
   private readonly tiles = new Map<string, Tile>(); private have = new Set<string>(); private into: Tile | null = null; private idle: Worker[] = [];
@@ -44,13 +45,14 @@ export class AppEngine extends RideEngine {
     this.fine = true; this.wide = 1.45; shared.uCalm.value = 0.42; this.low = opts.quality === 'low'; this.picture = new StillPicture(this.low ? 12 : 24, 4);
     this.sun.shadow.mapSize.setScalar(this.low ? 1024 : 2048); this.sun.shadow.radius = 1.2; this.renderer.shadowMap.autoUpdate = false; this.sun.layers.enableAll();
     this.camera.layers.enableAll(); this.restPixel = Math.min(devicePixelRatio, 2.25); this.maxPixel = Math.min(devicePixelRatio, this.low ? 2 : 1.75); this.motion = this.pixel = Math.min(this.maxPixel, 1.5); this.renderer.setPixelRatio(this.pixel);
-    this.model = new CityModel({ small: this.low, season: this.season, kit: this.kit, changed: () => { this.stale(); this.onReady(this.ready); }, onMeta: (m) => this.meet(m), onSky: (s) => { this.skyPix = { ...s, n: 1 }; } });
+    this.aerial = new Aerial(this.renderer, this.low, () => this.stale());
+    this.model = new CityModel({ aerial: this.aerial, small: this.low, season: this.season, kit: this.kit, changed: () => { this.stale(); this.onReady(this.ready); }, onMeta: (m) => this.meet(m), onSky: (s) => { this.skyPix = { ...s, n: 1 }; } });
     this.scene.add(this.model.group);
     for (const o of [this.streaks.mesh, this.rain.mesh, this.farSnow.mesh, this.routeGroup, this.altGroup]) o.traverse((q) => q.layers.set(OVER));
     const cap = this.low ? 26 : 90, make = (g: THREE.BufferGeometry, m: THREE.Material) => { const im = new THREE.InstancedMesh(g, m, cap); im.count = 0; im.frustumCulled = false; im.receiveShadow = true; im.setColorAt(0, new THREE.Color(1, 1, 1)); this.scene.add(im); return im; };
     this.near = { wood: make(this.kit.wood, this.treeMats.wood), spray: make(this.kit.spray, this.treeMats.spray), cap, R: this.low ? 34 : 75 }; this.near.wood.castShadow = true; this.near.spray.castShadow = this.season !== 'bare';
     this.hideNear(this.treeMats.far);
-    this.controls.minDistance = 90; this.controls.maxDistance = 40000; this.controls.maxPolarAngle = 1.3; this.controls.addEventListener('start', () => { this.moved = true; }); this.listenTaps(); this.controls.target.set(250, 0, -250); this.camera.position.set(250, 2750, 2700);
+    this.controls.minDistance = 260; this.controls.maxDistance = 40000; this.controls.maxPolarAngle = 1.3; this.controls.addEventListener('start', () => { this.moved = true; }); this.listenTaps(); this.controls.target.set(250, 0, -250); this.camera.position.set(250, 2750, 2700);
     this.begin(); void this.warm();
   }
 
@@ -65,7 +67,7 @@ export class AppEngine extends RideEngine {
     const soon = Promise.all([this.air.warm(), make([...this.model.samples(), water, dome]), this.picture.warm(r), r.compileAsync(this.streaks.mesh, this.camera, this.scene)]); this.scene.environment = null;
     await soon; if (this.disposed) return; this.lit = true; env.dispose(); if (this.weather) this.setWeather(this.weather); this.onReady(this.ready);
     // The street's own materials, in the quiet after the first picture, so a ride starts without a hitch.
-    setTimeout(() => { if (this.disposed) return; const im = (g: THREE.BufferGeometry, m: THREE.Material) => { const q = new THREE.InstancedMesh(g, m, 1); q.setColorAt(0, new THREE.Color(1, 1, 1)); q.receiveShadow = true; return q; }, one = (m: THREE.Material) => { const q = new THREE.Mesh(water.geometry, m); q.receiveShadow = true; return q; }; void make([one(this.mats.ground), one(this.mats.buildings), im(this.kit.far, this.treeMats.far), im(this.kit.wood, this.treeMats.wood), im(this.kit.spray, this.treeMats.spray)]); }, 1200);
+    if (this.eyeLevel) setTimeout(() => { if (this.disposed) return; const im = (g: THREE.BufferGeometry, m: THREE.Material) => { const q = new THREE.InstancedMesh(g, m, 1); q.setColorAt(0, new THREE.Color(1, 1, 1)); q.receiveShadow = true; return q; }, one = (m: THREE.Material) => { const q = new THREE.Mesh(water.geometry, m); q.receiveShadow = true; return q; }; void make([one(this.mats.ground), one(this.mats.buildings), im(this.kit.far, this.treeMats.far), im(this.kit.wood, this.treeMats.wood), im(this.kit.spray, this.treeMats.spray)]); }, 1200);
   }
   /** How much of the first picture is here, 0..1. */
   get ready() { return Math.min(this.model.ready, this.lit ? 1 : 0.9); }
@@ -82,9 +84,9 @@ export class AppEngine extends RideEngine {
 
   /** Street-level tiles wanted now: around the rider and ahead, or under a camera close to the ground. */
   private want(): Map<string, number> {
-    const out = new Map<string, number>(), add = (x: number, z: number, R: number, near: number) => { for (let i = Math.floor((x - R) / TILE_M); i <= Math.floor((x + R) / TILE_M); i++) for (let j = Math.floor((z - R) / TILE_M); j <= Math.floor((z + R) / TILE_M); j++) { const k = `${i}_${j}`; if (this.have.has(k)) { const d = near + Math.hypot((i + 0.5) * TILE_M - x, (j + 0.5) * TILE_M - z); out.set(k, Math.min(out.get(k) ?? 1e9, d)); } } };
+    const out = new Map<string, number>(); if (!this.eyeLevel) return out; const add = (x: number, z: number, R: number, near: number) => { for (let i = Math.floor((x - R) / TILE_M); i <= Math.floor((x + R) / TILE_M); i++) for (let j = Math.floor((z - R) / TILE_M); j <= Math.floor((z + R) / TILE_M); j++) { const k = `${i}_${j}`; if (this.have.has(k)) { const d = near + Math.hypot((i + 0.5) * TILE_M - x, (j + 0.5) * TILE_M - z); out.set(k, Math.min(out.get(k) ?? 1e9, d)); } } };
     if (this.track && (this.mode === 'ride' || this.armed)) { const t = this.track, ahead = this.low ? 520 : 760; for (let d = -120; d <= ahead; d += 60) if (this.dist + d >= 0 && this.dist + d <= t.lengthM) { const p = pointAt(t, this.dist + d); add(p.x, p.z, this.low ? 130 : 210, Math.max(0, d)); } }
-    else if (this.eyeLevel && this.mode === 'overview') { const c = this.camera.position, g = this.controls.target, D = c.distanceTo(g); if (D < 620 && !this.fly) add(g.x, g.z, this.low ? 180 : 300, 0); }
+    else if (this.mode === 'overview') { const c = this.camera.position, g = this.controls.target, D = c.distanceTo(g); if (D < 620 && !this.fly) add(g.x, g.z, this.low ? 180 : 300, 0); }
     return out;
   }
 
@@ -188,7 +190,7 @@ export class AppEngine extends RideEngine {
   override seek(d: number) { const jump = Math.abs(d - this.dist) > 40; super.seek(d); if (jump) { this.lane = null; this.aside = 0; this.stream(); this.laneFor(); } }
   private rise = 0;
   /** Down in the street with the rider, as in the film. The app itself follows from above the roofs. */
-  eyeLevel = false; flight = { rise: 1, tilt: 0.6, far: 430 };
+  eyeLevel = false; flight = { rise: 1, tilt: 0.92, far: 430 };
   /** On the street in the preview; a bird's height above the rider when navigating, and higher still where the street detail ends. */
   protected override chase(dt: number) {
     super.chase(dt); const g = this.bike.group.position, known = this.have.has(`${Math.floor(g.x / TILE_M)}_${Math.floor(g.z / TILE_M)}`), want = this.eyeLevel ? (!known ? 1 : this.live ? 0.62 : 0) : this.flight.rise; this.rise += (want - this.rise) * Math.min(1, dt * 0.9); const k = this.rise; this.aloft = Math.min(1, k * 1.8); this.reach = 1 + k * 5; if (k < 0.004) return;
@@ -303,7 +305,13 @@ export class AppEngine extends RideEngine {
 
   override frame(dt: number, draw = true) {
     super.frame(dt, draw); if (this.tick % 9 === 0 || this.armed) this.stream();
-    if (this.tick % 5 === 0) this.crowns();
+    if (this.eyeLevel && this.tick % 5 === 0) this.crowns(); if (this.tick % 6 === 0) this.sharpen(); this.aerial.step(dt);
+  }
+
+  /** Sharp photo tiles for what the camera sees from close enough. */
+  private sharpen() {
+    this.aerial.open = this.ready >= 1; const c = this.camera, f = new THREE.Vector3(); c.getWorldDirection(f); const down = Math.hypot(f.x, f.z) < 0.25;
+    this.aerial.look(c.position, down ? { x: 0, z: 0 } : f, (2 * Math.tan(THREE.MathUtils.degToRad(c.fov / 2))) / Math.max(1, this.host.clientHeight) / Math.min(1.5, devicePixelRatio), this.low ? 2 : 1.5);
   }
 
   protected override paint(dt: number) {
@@ -321,8 +329,8 @@ export class AppEngine extends RideEngine {
   }
 
   /** For the measuring script. */
-  override probe() { const p = super.probe(); return { ...p, tiles: this.ready >= 1 ? 2 : 0, of: 2, shown: [...this.tiles.values()].filter((t) => t.state === 'shown').length, still: this.picture.n, pixel: this.pixel }; }
-  override dispose() { this.model.dispose(); this.picture.free(); super.dispose(); }
+  override probe() { const p = super.probe(); return { ...p, tiles: this.ready >= 1 ? 2 : 0, of: 2, shown: this.eyeLevel ? [...this.tiles.values()].filter((t) => t.state === 'shown').length : this.aerial.shown, still: this.picture.n, pixel: this.pixel }; }
+  override dispose() { this.aerial.dispose(); this.model.dispose(); this.picture.free(); super.dispose(); }
 }
 
 const same = (a: THREE.Matrix4, b: THREE.Matrix4) => { for (let i = 0; i < 16; i++) if (Math.abs(a.elements[i] - b.elements[i]) > 1e-6 * (1 + Math.abs(b.elements[i]))) return false; return true; };

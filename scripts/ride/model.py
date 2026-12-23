@@ -2,7 +2,8 @@
 """Step 3: the city as seen from above, light enough for a phone.
 
     KEEP=built.pickle python scripts/ride/build.py data/raw/ride/ride.pickle public/data/ride
-    python scripts/ride/model.py built.pickle public/data/app
+    python scripts/ride/model.py built.pickle public/data/app            (drawn from the map)
+    python scripts/ride/model.py real.pickle public/data/app <geo dir>   (true heights and the aerial photo: scripts/geo)
 
 build.py makes the streets you ride in, 320 m at a time. From a kilometre up all of that is under a
 pixel, so this step keeps what still shows: every building as walls and a roof on its real outline
@@ -23,7 +24,7 @@ from shapely.geometry import Point, Polygon
 sys.path.insert(0, os.path.dirname(__file__))
 from packs import pack
 
-K = pickle.load(open(sys.argv[1], "rb")); OUT = sys.argv[2]; os.makedirs(OUT, exist_ok=True)
+K = pickle.load(open(sys.argv[1], "rb")); OUT = sys.argv[2]; GEO = sys.argv[3] if len(sys.argv) > 3 else None; os.makedirs(OUT, exist_ok=True)
 T, CH = 320.0, 960.0  # detail tile (as in build.py) and the piece the model is drawn in
 Q = 4.0  # quarter metres
 
@@ -87,7 +88,7 @@ A = {"h": np.array(h).round().astype(np.uint16).reshape(-1), "s": np.array(s, np
      "bp": np.concatenate(bp).astype(np.int16).reshape(-1), "bf": np.concatenate(bf), "bi": np.concatenate(bin_).clip(-127, 127).astype(np.int8).view(np.uint8).reshape(-1)}
 x0, z0, x1, z1 = K["near"]; H, W = K["sky"].shape
 i0, i1, j0, j1 = math.floor(x0 / T), math.floor(x1 / T), math.floor(z0 / T), math.floor(z1 / T)
-have = sorted([int(v) for v in os.path.basename(f).split(".")[0].split("_")] for f in glob.glob("public/data/ride/t/*.bin.gz"))
+have = sorted([int(v) for v in os.path.basename(f).split(".")[0].split("_")] for f in glob.glob(f"{OUT}/a/*.webp" if GEO else "public/data/ride/t/*.bin.gz"))
 meta = {"tiles": have, "grid": [i0, j0, i1 - i0 + 1, j1 - j0 + 1], "runs": runs, "chunk": CH, "tile": T, "near": [round(x0, 2), round(z0, 2), W * K["PX"], H * K["PX"]]}
 print("buildings", len(h), "dropped", dropped, "corners", verts, "pieces", len(runs))
 
@@ -146,7 +147,10 @@ def webp(name, a, q, small=True):
 # Under the water the picture goes on, so no dark rim shows where it ends.
 g = np.where((al > 40)[:, :, None], g, 0); w_ = cv2.blur((al > 40).astype(np.float32), (9, 9)); f_ = cv2.blur(g, (9, 9)) / np.maximum(w_, 1e-3)[:, :, None]
 g = np.where((al > 40)[:, :, None], g, np.where((w_ > .02)[:, :, None], f_, 110)).clip(0, 255).astype(np.uint8)
-webp("ground", g, 72); webp("land", al, 80); webp("sky", (K["sky"] * 255).clip(0, 255).astype(np.uint8), 68)
+if GEO:  # the photo, 2.5 m a pixel
+    b_ = cv2.imread(f"{GEO}/base.png"); s_ = 2.5; w_, h_ = int(W * PX / s_), int(H * PX / s_); b_ = cv2.GaussianBlur(b_, (0, 0), .9)
+    g = cv2.warpAffine(b_, np.float32([[s_, 0, x0 + 3200 + s_ / 2 - .5], [0, s_, z0 + 3840 + s_ / 2 - .5]]), (w_, h_), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
+webp("ground", g, 58 if GEO else 72); webp("land", al, 80); webp("sky", (K["sky"] * 255).clip(0, 255).astype(np.uint8), 68)
 webp("lamps", (np.clip(cv2.GaussianBlur(K["lm"], (0, 0), .6) / 1.4, 0, 1) * 255).astype(np.uint8), 62)
 
 # ---------------------------------------------------------------- everything around it
@@ -159,8 +163,12 @@ for x, z, a, b, an, ht, r, gg, bb, *_ in far:
     for k, q in enumerate((o + u + v, o + u - v, o - u - v, o - u + v)): (c.line_to if k else c.move_to)(*q)
     c.fill()
 wide = cv2.resize(image(sf), (w, hh), interpolation=cv2.INTER_AREA)
+sf, c = plate(w * 3, hh * 3, a0, b0, WX / 3, "#000000"); draw(c, K["roadW"], "#ffffff"); webp("wideroad", cv2.resize(image(sf)[:, :, 0], (w, hh), interpolation=cv2.INTER_AREA), 45, False)
 sf, c = plate(w * 3, hh * 3, a0, b0, WX / 3, "#000000"); draw(c, K["landW"], "#ffffff"); lw = cv2.resize(image(sf)[:, :, 0], (w, hh), interpolation=cv2.INTER_AREA)
-webp("wide", wide, 70, False); webp("wideland", lw, 80, False)
+if GEO:
+    r_ = cv2.imread(f"{GEO}/region.png"); u_, v_ = (np.array([[f[0], f[1]] for f in far]) - [-14749.87, -15696.12]).T / 8; r5 = cv2.medianBlur(r_, 3); px_ = r5[v_.astype(int).clip(0, r_.shape[0] - 1), u_.astype(int).clip(0, r_.shape[1] - 1)][:, ::-1]
+    far = [(*f[:6], *map(int, p), *f[9:]) for f, p in zip(far, px_)]; wide = cv2.resize(r_, (w, hh), interpolation=cv2.INTER_AREA)
+webp("wide", wide, 60 if GEO else 70, False); webp("wideland", lw, 80, False)
 
 FC = 2400.0; fr = defaultdict(list)
 for f in far:

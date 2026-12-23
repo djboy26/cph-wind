@@ -71,7 +71,8 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
         <div style={section}>How the wind is calculated</div>
         <p style={para}>
           The regional wind comes from MET Norway (yr.no) and refreshes every 10&nbsp;minutes. For each
-          street we take its width and the height of the buildings on either side, read from OpenStreetMap.
+          street we take its width from OpenStreetMap and the height of the buildings on either side: laser-measured
+          from the air in the inner city, read from OpenStreetMap or estimated further out.
         </p>
         <p style={para}>
           An urban canyon model (Soulhac et al., 2008) then channels that wind down the street: wind
@@ -90,6 +91,7 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
         <div style={section}>Data &amp; attribution</div>
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: COLORS.dim, lineHeight: 1.7 }}>
           <li>Roads &amp; buildings: © <a style={link} href="https://openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> (ODbL)</li>
+          <li>Building heights: contains data from Klimadatastyrelsen, Danmarks Højdemodel, fetched December 2026 and processed (CC BY 4.0)</li>
           <li>Weather: <a style={link} href="https://api.met.no/" target="_blank" rel="noreferrer">MET Norway</a> (CC BY 4.0); validation <a style={link} href="https://www.dmi.dk/" target="_blank" rel="noreferrer">DMI</a></li>
           <li>Basemap: <a style={link} href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a>, © <a style={link} href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a>, data from <a style={link} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></li>
           <li>Engine: <a style={link} href="https://maplibre.org/" target="_blank" rel="noreferrer">MapLibre GL</a> · <a style={link} href="https://deck.gl/" target="_blank" rel="noreferrer">deck.gl</a></li>
