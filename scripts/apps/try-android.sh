@@ -17,9 +17,8 @@ shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "$1 $(stat -c %s "$OUT/
 view() { adb shell "am start -a android.intent.action.VIEW -d '$1' $APP" >/dev/null; }
 said() { adb logcat -d | grep -c "$1"; }
 adb shell am start -W -n "$APP/io.github.djboy26.medvind.MainActivity"; sleep 3; shot 1-starting; sleep 75; shot 2-first-screen
-ask() { adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof $APP | tr -d "\r")" >/dev/null && timeout 90 node scripts/apps/ask.mjs > "$OUT/$1.json" 2>&1; cat "$OUT/$1.json"; }
-ask drawing
-view "$TRIP"; sleep 60; shot 3-ways
+ask() { adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof $APP | tr -d "\r")" >/dev/null && timeout 150 node scripts/apps/ask.mjs > "$OUT/$1.json" 2>&1; cat "$OUT/$1.json"; }
+view "$TRIP"; sleep 60; shot 3-ways; ask drawing
 view "$TRIP&play=1"; sleep 60; shot 4-ride; sleep 15; shot 5-ride-later
 adb shell input keyevent BACK; sleep 6; shot 6-back-from-ride
 # "Ride along": the phone asks for the position first

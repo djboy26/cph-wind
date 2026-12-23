@@ -15,7 +15,7 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; background: #d9de
 .stage { position: absolute; inset: 0; transition: opacity .9s ease; } .stage canvas { outline: none; }
 
 .logo { font-family: Familjen, sans-serif; font-weight: 600; letter-spacing: -.045em; display: inline-flex; line-height: 1; font-size: 26px; } .logo .i { position: relative; } .logo svg { position: absolute; left: 50%; top: .13em; width: .30em; height: .19em; transform: translateX(-42%); overflow: visible; fill: none; stroke: currentColor; stroke-width: 4.6; stroke-linecap: round; stroke-linejoin: round; }
-.hello { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; } .hello .logo { font-size: 64px; } .hello .bar { width: 168px; height: 2px; background: var(--line); overflow: hidden; } .hello .bar i { display: block; height: 100%; background: var(--ink); transform-origin: 0 0; transition: transform .4s; }
+.hello { position: absolute; inset: 0; background: var(--paper); display: grid; place-content: center; justify-items: center; gap: 26px; } .hello .logo { font-size: 64px; } .hello .bar { width: 168px; height: 2px; background: var(--line); overflow: hidden; } .hello .bar i { display: block; height: 100%; background: var(--ink); transform-origin: 0 0; transition: transform .4s; }
 .app:not(.phone) .hello { left: 392px; }
 
 /* ---- choosing: one ruled column down the left edge */

@@ -10,9 +10,6 @@ on:
 
 permissions:
   contents: read
-concurrency:
-  group: apps-${{ github.ref }}
-  cancel-in-progress: true
 env:
   MEDVIND_TRIAL: '1'
   TRIP: 'medvind://trip#s=55.70012,12.53815,N%C3%B8rrebro%20St.&e=55.67230,12.59120,Christianshavn'
@@ -20,6 +17,7 @@ env:
 jobs:
   android:
     runs-on: ubuntu-latest
+    concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: true }
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
