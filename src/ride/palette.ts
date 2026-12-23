@@ -14,3 +14,6 @@ const NIGHT: Palette = {
   route: ['#3aa0e6', '#7cc3ef', '#eef3f7', '#e8a0ae', '#e0647c', '#d23a58'],
 };
 export const palette = (dark: boolean): Palette => (dark ? NIGHT : DAY);
+
+/** Headwind in m/s at which the six colours of a way sit, from full tailwind to the worst. A fresh 8 m/s gives 4.8 on a bridge and about 2 in a street. */
+export const HEAD_AT = [-2.4, -0.9, 0.25, 1.5, 3, 5] as const;

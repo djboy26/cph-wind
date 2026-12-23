@@ -13,11 +13,12 @@ lamps shine (lamps.webp) baked beside it. Beyond the detailed area: far.bin.gz (
 The -s pictures are the same at half the size, for phones.
 Needs: pip install shapely numpy opencv-python-headless cairocffi
 """
-import glob, math, os, pickle, sys
+import glob, json, math, os, pickle, sys
 from collections import defaultdict
 import cairocffi as cairo
 import cv2
 import numpy as np
+from scipy.spatial import cKDTree
 from shapely import STRtree
 from shapely.geometry import Point, Polygon
 
@@ -158,6 +159,10 @@ WX = 12.0; a0, b0, a1, b1 = K["wide"]; w, hh = int((a1 - a0) / WX), int((b1 - b0
 sf, c = plate(w * 3, hh * 3, a0, b0, WX / 3, "#807b73")
 draw(c, K["farmW"], "#7f7850"); draw(c, K["greenW"], "#59633a"); draw(c, K["roadW"], "#5b5b5c")
 far = [f for f in K["far"] if f[9] == 999]
+# Heights from the wind model's own list (scripts/geo/heights.py): measured where the scan reaches, learnt elsewhere.
+bl_ = json.load(open("data/raw/cph-buildings.json"))["features"]; ring = lambda q: q["coordinates"][0] if q["type"] == "Polygon" else q["coordinates"][0][0]
+bc_ = np.array([np.mean(ring(f["geometry"]), 0) for f in bl_]); bc_ = np.c_[(bc_[:, 0] - 12.575) * 111320 * math.cos(math.radians(55.679)), (55.679 - bc_[:, 1]) * 111320]
+d_, i_ = cKDTree(bc_).query(np.array([f[:2] for f in far])); far = [(*f[:5], bl_[i]["properties"]["heightM"] if d < 9 else f[5], *f[6:]) for f, d, i in zip(far, d_, i_)]; print("far heights matched", round(float((d_ < 9).mean()), 3))
 for x, z, a, b, an, ht, r, gg, bb, *_ in far:
     u, v = np.array([math.cos(an), math.sin(an)]) * a / 2, np.array([-math.sin(an), math.cos(an)]) * b / 2; o = np.array([x, z]); c.set_source_rgb(r / 255 * .8, gg / 255 * .8, bb / 255 * .8)
     for k, q in enumerate((o + u + v, o + u - v, o - u - v, o - u + v)): (c.line_to if k else c.move_to)(*q)

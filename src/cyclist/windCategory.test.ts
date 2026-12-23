@@ -26,7 +26,7 @@ describe("windBand (shelter ratio)", () => {
   });
 
   it("the Open band straddles the open-street reference without cutting it", () => {
-    // 0.60 is a point mass — 24.2% of the network sits exactly there — so a cut
+    // 0.60 is a point mass — a quarter of the network sits exactly there — so a cut
     // landing on it would split one physical situation across two colours.
     const open = WIND_BANDS.find((b) => b.key === "open")!;
     expect(open.minRatio).toBeLessThan(OPEN_STREET_RATIO);
@@ -43,18 +43,19 @@ describe("windBand (shelter ratio)", () => {
   it("classifies representative ratios", () => {
     expect(windBand(0).key).toBe("deeply_sheltered");
     expect(windBand(0.2).key).toBe("deeply_sheltered");
-    expect(windBand(0.4).key).toBe("sheltered");
-    expect(windBand(0.55).key).toBe("partly_sheltered");
+    expect(windBand(0.27).key).toBe("sheltered");
+    expect(windBand(0.36).key).toBe("partly_sheltered");
+    expect(windBand(0.44).key).toBe("lightly_sheltered");
+    expect(windBand(0.55).key).toBe("nearly_open");
     expect(windBand(0.6).key).toBe("open"); //     the open-street reference
-    expect(windBand(0.62).key).toBe("channelled");
-    expect(windBand(0.85).key).toBe("strongly_channelled");
   });
 
   it("upper bound is exclusive (boundary goes to the next band)", () => {
-    expect(windBand(0.35).key).toBe("sheltered");
-    expect(windBand(0.5).key).toBe("partly_sheltered");
-    expect(windBand(0.605).key).toBe("channelled");
-    expect(windBand(0.66).key).toBe("strongly_channelled");
+    expect(windBand(0.22).key).toBe("sheltered");
+    expect(windBand(0.32).key).toBe("partly_sheltered");
+    expect(windBand(0.4).key).toBe("lightly_sheltered");
+    expect(windBand(0.47).key).toBe("nearly_open");
+    expect(windBand(0.595).key).toBe("open");
   });
 
   it("clamps a negative ratio down and falls back to open when it is not a number", () => {
@@ -65,7 +66,7 @@ describe("windBand (shelter ratio)", () => {
   });
 
   it("color comes from the matching band", () => {
-    expect(windBandColor(0.55)).toEqual(WIND_BANDS.find((b) => b.key === "partly_sheltered")!.color);
+    expect(windBandColor(0.36)).toEqual(WIND_BANDS.find((b) => b.key === "partly_sheltered")!.color);
   });
 });
 

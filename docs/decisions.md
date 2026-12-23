@@ -132,13 +132,51 @@ Datafordeler.
 **Decision.** Datafordeler: GeoDanmark's spring photo of 2026 and Danmarks Højdemodel, with DJ's own
 free key, which stays in a file on his laptop outside git and never reaches the app. `scripts/geo/`:
 `fetch.mjs` downloads, `measure.py` reads eaves, roofs and trees off the scan, `photo.py` takes the
-photo's own sun and shade out so the app can light it for any hour, `building_heights.py` gives the
+photo's own sun and shade out so the app can light it for any hour, `heights.py` gives the
 wind model the same heights. The app carries the finished pictures (24 MB in 460 tiles, loaded as
 they come into view).
 
 **Consequences.** In the inner city (6.4 by 7.4 km) 24,836 of the wind model's buildings are now
 measured. The old heights were more than 3 m off for 72 % of them; the middle height-to-width ratio
 of its streets goes from 0.50 to 0.63, and 34 % of street pieces change shelter class. Outside that
-area heights are still from the map or estimated, so there is a seam. Both sources must be credited
+area heights are still from the map or estimated, so there is a seam (closed by D8). Both sources must be credited
 on screen, with the date they were fetched. A new photo comes each spring: run the scripts again.
 The street model itself is still not validated at street level.
+
+
+## D8. Less wind in the streets, and heights everywhere (2026-12-23)
+
+**Context.** DJ asked for the open questions to be tested in-house. Two of them failed. Building
+heights beyond the scanned box were off by 3.7 m on average (12,755 buildings the scan happens to
+cover there; most had the same guessed 9 m). And the street formula raised the wind along a street
+with its depth, 0.6 × (1 + 0.3 λ), so a narrow lane got more wind than a bridge.
+
+**Evidence for the street wind**, all as a share of the forecast's 10 m wind, along a street with the
+wind in it:
+
+| | H/W 0.75 | H/W 1 |
+|---|---|---|
+| Before | 0.74 | 0.78 |
+| Street speed OSPM uses (Berkowicz et al.), times the roof wind | 0.26 | 0.27 |
+| Simulation, one endless street, 1.25 m cells | | 0.24 |
+| Simulation, three neighbourhoods from the scan, 2.5 m cells | 0.23 to 0.30 | 0.21 to 0.23 |
+| Now | 0.27 | 0.24 |
+
+The roof wind is taken as 0.73 of the forecast: roof masts at Jagtvej and H.C. Andersens Boulevard
+(Ottosen et al. 2019) sit at about 0.54 and 0.62 of the airport's wind, and the city forecast was
+0.79 of the airport's when compared on one day. Field measurements elsewhere (Nakamura and Oke) give
+up to two thirds of the roof wind, 0.5 of the forecast: still well below the old formula.
+
+**Decision.** Along: 0.35 + 0.65 exp(−2.5 λ) of the open-ground wind. Across: blocked faster, and
+turned back at the ground from λ 0.4, strongest at 0.6, gone in deep lanes. No step at λ 0.1. The two
+"channelled" classes are gone; the six classes are cut on the new spread. Heights (`scripts/geo/
+heights.py`): measured for 38,714 buildings, learnt from those for 182,899 (1.9 m mean error and
+19 % over 3 m off, where the old ones had 5.1 m and 73 %, when fitted to the inner city and tried on
+the ring around it). The skyline beyond the photo uses the same heights.
+
+**Consequences.** The wind costs or saves about half as much time as before, bridges and harbour
+fronts stand out as the windy places, and on 40 random trips at 8 m/s the best way changed for 22.
+Single street pieces scatter widely around the average in the simulation (standard deviation 0.4 to
+0.8 of the roof wind along the street): the formula is right for a kind of street, not for a corner.
+It is still not checked against an anemometer in a Copenhagen street. The simulation is in
+`scripts/wind/`, with two traps written down in `lbm.py`.

@@ -46,7 +46,7 @@ function Legend({ isMobile, ambientSpeedMs, colors }: { isMobile: boolean; ambie
         >–</button>
       </div>
       {/* One grid for all six rows: each column takes the width of its longest entry, so
-          no name wraps ("Strongly channelled" did, at a fixed 104 px) and the ranges line
+          no name wraps and the ranges line
           up. The one-line explanations moved to each row's tooltip: on one line each they
           made the legend 620 px wide, a sixth of a laptop screen. */}
       <div role="list" style={{ display: "grid", gridTemplateColumns: "13px max-content max-content", columnGap: 10, rowGap: 6, alignItems: "center" }}>

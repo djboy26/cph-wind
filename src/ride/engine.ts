@@ -19,7 +19,7 @@ import { TILE_M, toXZ } from './geo';
 import { Atmosphere, beforeTone, lightAt, type Light, type Weather } from './atmosphere';
 import { applySeason, arrowMaterial, boxMaterial, buildingMaterial, farMaterial, groundMaterial, lampMaterial, plain, shared, treeMaterial, WATER_Y, waterMaterial } from './materials';
 import { meanHeadwind, pointAt, type Track } from './nav';
-import { palette } from './palette';
+import { HEAD_AT, palette } from './palette';
 import { loadPhotos } from './surfaces';
 import type { FilmRig } from './film';
 import { readPack } from './pack';
@@ -460,7 +460,7 @@ export class RideEngine {
   }
   /** Colours for `n` places `step` metres apart along a track, two vertices each: blue for wind at the back, deepening red the harder it blows in the face. */
   tint(t: Track, n: number, step: number) {
-    const S: [number, string][] = [[-4, '#1677bd'], [-1.5, '#60abda'], [0.5, '#ecece8'], [2.6, '#e8a0a8'], [5, '#d3304f'], [8, '#7a1030']], cols = S.map(([, c]) => beforeTone(c, this.light!.exposure)), out = new Float32Array(n * 6), c = new THREE.Color();
+    const S: [number, string][] = ['#1677bd', '#60abda', '#ecece8', '#e8a0a8', '#d3304f', '#7a1030'].map((c, i) => [HEAD_AT[i], c]), cols = S.map(([, c]) => beforeTone(c, this.light!.exposure)), out = new Float32Array(n * 6), c = new THREE.Color();
     for (let i = 0; i < n; i++) { const h = meanHeadwind(t, Math.max(0, i * step - 24), Math.min(t.lengthM, i * step + 24)); let k = 0; while (k < S.length - 2 && h > S[k + 1][0]) k++; c.lerpColors(cols[k], cols[k + 1], THREE.MathUtils.clamp((h - S[k][0]) / (S[k + 1][0] - S[k][0]), 0, 1)); for (const s of [0, 3]) out.set([c.r, c.g, c.b], i * 6 + s); }
     return out;
   }

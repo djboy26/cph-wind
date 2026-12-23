@@ -72,19 +72,20 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
         <p style={para}>
           The regional wind comes from MET Norway (yr.no) and refreshes every 10&nbsp;minutes. For each
           street we take its width from OpenStreetMap and the height of the buildings on either side: laser-measured
-          from the air in the inner city, read from OpenStreetMap or estimated further out.
+          from the air in and around the inner city, estimated from the measured ones further out.
         </p>
         <p style={para}>
-          An urban canyon model (Soulhac et al., 2008) then channels that wind down the street: wind
-          flowing along the street speeds up, wind across it dies down, and in a deep street it turns back
-          on itself near the ground. Arrows stay on the carriageway and
+          An urban canyon model then turns that wind to follow the street and takes some of it away: the
+          deeper the street, the more shelter. Wind across a street rolls over and comes back along the
+          ground the other way. Bridges and harbour fronts get the full wind. Arrows stay on the carriageway and
           are coloured by a cyclist wind scale. Tap a street to see its head or tailwind.
         </p>
 
         <div style={section}>Accuracy</div>
         <p style={para}>
           The regional input is checked every hour against real observations from DMI stations and
-          Copenhagen Airport (METAR). The per-street values are a model, not a measurement. True
+          Copenhagen Airport (METAR). The per-street values are a model, not a measurement: right on average for a kind of street,
+          while a single corner or gateway can be calmer or windier. True
           street level wind would need an anemometer on the spot.
         </p>
 

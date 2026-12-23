@@ -121,36 +121,38 @@ export function alongStreetWind(streetBearingDeg: number, wind: Wind): AlongStre
 }
 
 /**
- * Apply Soulhac-style urban canyon channeling to modify a regional wind
- * vector based on the local geometry of a street.
+ * How a street with walls on both sides changes the open-air wind at rider height. λ = H/W.
  *
- * Wind is decomposed into along-canyon and across-canyon components.
- * The along component is amplified (channeling speedup); the across
- * component is attenuated (skimming flow blocks perpendicular flow at
- * street level). The vector is recombined into a new wind with rotated
- * direction and modified magnitude.
+ * Along the street the wind gets weaker the deeper the street is: 1 with no walls, 0.54 at λ 0.5,
+ * 0.40 at λ 1, about a third in the narrow lanes. Until December 2026 this factor grew with depth
+ * (1 + 0.3 λ), which put as much wind in a lane as over the roofs. Three independent things say
+ * otherwise (docs/decisions.md D8, scripts/wind/): the street speed OSPM uses for exactly these
+ * streets, field measurements of street against roof wind, and an airflow simulation of single
+ * streets and of three Copenhagen neighbourhoods from the laser scan. "Channelling" is about
+ * direction: the wind follows the street. It is not a gain in speed.
+ */
+export function alongFactor(lambda: number): number {
+  return 0.35 + 0.65 * Math.exp(-2.5 * Math.max(0, lambda));
+}
+
+/**
+ * The part of the wind that blows across the street. Walls block it, and from about λ 0.4 the roof
+ * wind drives a roller in the street, so at the ground the air comes back the other way (negative).
+ * The roller reaches the ground best in streets about twice as wide as the houses are high and dies
+ * out in deep lanes.
+ */
+export function crossFactor(lambda: number): number {
+  const l = Math.max(0, lambda), t = smoothstep(0.3, 0.6, l);
+  return (1 - t) * Math.exp(-2.5 * l) - t * 0.35 * Math.exp(-0.9 * Math.max(0, l - 0.5));
+}
+
+/**
+ * The wind in one street, at rider height, from the forecast's 10 m wind.
  *
- * - λ = H/W is the canyon aspect ratio.
- * - λ < 0.1:   open / very wide street: no canyon transform, but the
- *              boundary-layer reduction still applies.
- * - λ ≈ 0.36:  Copenhagen median — ~48% of cross-component blocked.
- * - λ ≳ 0.65:  skimming-flow regime — cross-component largely blocked, so the
- *              street-level wind aligns strongly with the street axis.
- * - λ ≥ 1.5:   cross-component ~95% blocked; wind funnels almost fully along.
- *
- * The cross attenuation is exponential in λ (not the gentle linear blend used
- * earlier, which barely rotated wind at Copenhagen's typical aspect ratios and
- * made every street read the same direction). This is what makes a wind-aligned
- * street flow fast-and-straight while a perpendicular street goes calm.
- *
- * The ambient 10 m wind is brought down to rider height by streetLevelWind()
- * before anything else happens, so every factor below is relative to the
- * street-level wind, not to the 10 m reference. The along factor tops out at
- * 1.45, so the result peaks at 0.6 × 1.45 = 0.87 of ambient: channeling makes
- * the along component *less reduced* than the cross component, it never lifts
- * street-level wind above the open-terrain value.
- *
- * Reference: Soulhac, Salizzoni, Cierco, Perkins (2008), Atmos Env 42(31).
+ * The forecast is brought down to rider height by streetLevelWind() first, so both factors are
+ * relative to what blows over open ground (a bridge, the harbour front). The result is split along
+ * and across the street, each part gets its factor, and the two are put together again: the wind
+ * turns towards the street's axis and never gets stronger than in the open.
  */
 export function canyonModifiedWind(
   streetBearingDeg: number,
@@ -166,10 +168,7 @@ export function canyonModifiedWind(
   // streetLevelWind() call or the wind ends up at 0.36 × ambient.
   const v = streetLevelWind(ambientWind.speedMs);
 
-  // Open or very wide street: no channeling, but the rider is still at 1.5 m,
-  // not 10 m. Returning ambientWind raw here left ~16% of central segments on
-  // the old, unreduced wind.
-  if (lambda < 0.1 || ambientWind.speedMs <= 0) {
+  if (lambda <= 0 || ambientWind.speedMs <= 0) {
     return {
       speedMs: v,
       directionDeg: ambientWind.directionDeg,
@@ -188,17 +187,10 @@ export function canyonModifiedWind(
   const wAlong = Wx * Sx + Wy * Sy;
   const wCrossX = Wx - wAlong * Sx;
   const wCrossY = Wy - wAlong * Sy;
+  const along = alongFactor(lambda), across = crossFactor(lambda);
 
-  // Along-canyon channeling speedup (capped ~1.45 for deep canyons), and an
-  // exponential cross-canyon blockage so skimming flow (λ≳0.65) funnels wind
-  // along the street rather than across it.
-  const alongFactor = 1 + 0.3 * Math.min(lambda, 1.5);
-  const VORTEX_CROSS = -0.4;
-  const t = smoothstep(0.5, 0.8, lambda);
-  const crossFactor = (1 - t) * Math.max(0.05, Math.exp(-1.8 * lambda)) + t * VORTEX_CROSS;
-
-  const modX = wAlong * alongFactor * Sx + wCrossX * crossFactor;
-  const modY = wAlong * alongFactor * Sy + wCrossY * crossFactor;
+  const modX = wAlong * along * Sx + wCrossX * across;
+  const modY = wAlong * along * Sy + wCrossY * across;
 
   const speedMs = Math.sqrt(modX * modX + modY * modY);
   if (speedMs < 1e-6) {

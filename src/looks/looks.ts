@@ -144,11 +144,11 @@ export const LOOKS: Record<LookId, Look> = {
   },
 
   // Danish editorial: paper map, graphite streets, flat panels with hairlines, no blur.
-  // Arrows are ink greys; the strongly channelled streets alone are flag red.
+  // Arrows are ink greys; the streets with no shelter alone are flag red.
   ink: {
     id: "ink",
     name: "Ink",
-    blurb: "Paper and ink, flat panels. Only the strongly channelled streets are red.",
+    blurb: "Paper and ink, flat panels. Only the streets with no shelter are red.",
     map: {
       land: "#f6f5f1", water: "#d6dfe4", park: "#e3e8da", road: "#ffffff", roadCasing: "#d5d1c9",
       building: "#e8e6e0", boundary: "#c8c2b6", ink: "#2a2a2a", halo: "#f6f5f1",
@@ -191,8 +191,8 @@ export const LOOKS: Record<LookId, Look> = {
   },
 
   // Nyhavn colour: sand land, sea-green water, warm panels with a harbour-orange accent.
-  // The arrows diverge around "Open", the street-level reference: sheltered streets in
-  // calm-water teal, channelled ones in brick red, open ones a quiet sand grey. Both ends
+  // The arrows diverge around the middle of the scale: sheltered streets in calm-water
+  // teal, open ones in brick red, the ones between a quiet sand grey. Both ends
   // stand out, so a rider sees the calm streets and the nasty ones at a glance.
   harbour: {
     id: "harbour",
