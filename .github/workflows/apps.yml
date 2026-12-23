@@ -47,7 +47,8 @@ jobs:
 
   # [android] in the commit's first line leaves the Mac alone, [iphone] the other way round.
   iphone:
-    if: ${{ !contains(github.event.head_commit.message, '[android]') }}
+    # Only when asked for (by hand, or "[iphone]" in the message): when GitHub has no Mac free, the whole run fails and mails.
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[iphone]') }}
     runs-on: macos-15-intel   # the newer Macs (macos-26) were all taken for hours on 2026-12-23
     continue-on-error: true
     timeout-minutes: 45

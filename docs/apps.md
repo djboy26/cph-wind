@@ -14,10 +14,12 @@ button, status bar and stay-awake are used in place of the browser's (`src/nativ
 | Needs | Android 7 with an up-to-date WebView; iOS 16.4 |
 | Links | `medvind://trip#s=<lat>,<lon>,<name>&e=<lat>,<lon>,<name>`, `&play=1` shows the ride |
 
-**Building.** `.github/workflows/apps.yml` builds both on GitHub's machines, starts them on a simulated
-phone and hangs the apps and the pictures on the run. An iPhone app can only be built on a Mac, and the
-workflow has one. The Android trial app is signed with `apps/android/trial.keystore`, which is public on
-purpose and good for nothing but trying; it installs beside a store version.
+**Building.** `.github/workflows/apps.yml` builds on GitHub's machines, starts the app on a simulated
+phone and hangs the app and its pictures on the run. Trouble on the simulated phone does not fail the
+run, so look at the pictures. Android is built on every push that touches the app. iPhone is built only
+when asked for (Run workflow, or `[iphone]` in the commit message), because it needs a Mac and GitHub
+does not always have one free. The Android trial app is signed with `apps/android/trial.keystore`,
+which is public on purpose and good for nothing but trying; it installs beside a store version.
 
 **Trying it.** Android: open the `.apk` on the phone and allow the install. iPhone: Apple lets an app on
 only when an Apple account has signed it. With a free account and Sideloadly or AltStore the unsigned
