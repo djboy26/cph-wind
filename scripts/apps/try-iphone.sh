@@ -2,7 +2,7 @@
 # Starts the iPhone app on a simulator, opens a trip, plays the ride and takes pictures.   try-iphone.sh <out dir>
 set -uo pipefail
 OUT=$1 APP=io.github.djboy26.medvind DD="${RUNNER_TEMP:-/tmp}/sim"; mkdir -p "$OUT"
-(cd apps/ios/App && xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DD" ONLY_ACTIVE_ARCH=NO ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build | tail -n 20) || exit 1
+(cd apps/ios/App && xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DD" ONLY_ACTIVE_ARCH=NO ARCHS=$(uname -m) CODE_SIGNING_ALLOWED=NO build | tail -n 20) || exit 1
 ID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; c=[(k,q["name"],q["udid"]) for k,v in d.items() if "iOS" in k for q in v if q["name"].startswith("iPhone")]; c.sort(key=lambda q:(q[0],"Pro" not in q[1])); print(c[-1][2]); print(c[-1][:2],file=sys.stderr)')
 xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null; xcrun simctl install "$ID" "$DD/Build/Products/Debug-iphonesimulator/App.app" || exit 1
 xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100; xcrun simctl privacy "$ID" grant location $APP; xcrun simctl location "$ID" set 55.70012,12.53815
