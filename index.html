@@ -1,38 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="da">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/arrow.svg" />
-
-    <!-- Inter is bundled (src/main.tsx, @fontsource/inter): no request to Google's servers,
-         which EU courts have treated as a transfer of the visitor's IP address. -->
-    <!-- Page zoom stays allowed (WCAG 1.4.4); the map handles its own pinch gestures. -->
+    <link rel="icon" type="image/svg+xml" href="/medvind.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="Live per-street wind visualization for Copenhagen cyclists. Real-time wind direction and speed mapped onto every street, modified by urban canyon channeling around buildings." />
-    <!-- Matches the light "Copenhagen Morning" land colour so the mobile browser chrome blends in. -->
-    <meta name="theme-color" content="#f2ede2" />
-
-    <!-- Add to Home Screen: launches full-screen like an app on iOS & Android. -->
+    <title>Medvind · Find vej med vinden</title>
+    <meta name="description" content="Cykelruter i København valgt efter vinden: se modvind og medvind på hver vej, og hvornår på dagen turen er lettest." />
+    <meta name="theme-color" content="#dfe5e9" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="CPH Wind" />
-    <link rel="apple-touch-icon" href="/app-icon.svg" />
-
-    <meta property="og:title" content="København Wind · Live wind, street by street" />
-    <meta property="og:description" content="Per-street wind for Copenhagen cyclists, modified by building geometry. Live updates every 10 minutes." />
+    <meta name="apple-mobile-web-app-title" content="Medvind" />
+    <link rel="apple-touch-icon" href="/medvind.svg" />
+    <meta property="og:title" content="Medvind · Find vej med vinden" />
+    <meta property="og:description" content="Cykelruter i København valgt efter vinden, gade for gade og time for time." />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://cph-wind.vercel.app/" />
-
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="København Wind" />
-    <meta name="twitter:description" content="Per-street wind for Copenhagen cyclists, modified by building geometry." />
-
-    <title>København Wind · Live wind, street by street</title>
+    <style>body { margin: 0; background: #dfe5e9; }</style>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <noscript>Medvind kræver JavaScript. Medvind needs JavaScript.</noscript>
+    <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>

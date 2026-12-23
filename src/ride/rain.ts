@@ -10,7 +10,9 @@ export class Rain {
   readonly mesh: THREE.Mesh;
   private readonly u = { uTime: { value: 0 }, uOff: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector3(0, -7, 0) }, uSnow: { value: 0 }, uCam: { value: new THREE.Vector3() }, uCol: { value: new THREE.Color() }, uA: { value: 0 }, uUnadapt: shared.uUnadapt };
   private last = -1;
-  constructor(count: number, private readonly far = false) {
+  private readonly far: boolean;
+  constructor(count: number, far = false) {
+    this.far = far;
     const BOX = far ? 90 : NEAR_BOX, flake = far ? 0.034 : 0.016;
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     const s = new Float32Array(count * 4); let q = 99; for (let i = 0; i < s.length; i++) s[i] = (q = (q * 16807) % 2147483647) / 2147483647; g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(s, 4)); g.instanceCount = count;

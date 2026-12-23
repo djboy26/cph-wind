@@ -14,7 +14,7 @@ export interface MeshData {
   bay?: Float32Array;
   index: Uint32Array;
 }
-export interface TileMesh { ground: MeshData; buildings: MeshData; trees: Float32Array; lamps: Float32Array; /** Parked bicycles: x, z, heading. */ parked: Float32Array }
+export interface TileMesh { ground: MeshData; buildings: MeshData; trees: Float32Array; lamps: Float32Array; /** Parked bicycles: x, z, heading. */ parked: Float32Array; /** One byte a square metre: 1 on a cycle track. Row by row from the tile's north-west corner. */ track: Uint8Array }
 
 /** Surfaces in the order build.py numbers them, then the ones made here. */
 export const SURFACES = ['asphalt', 'track', 'walk', 'cobble', 'ground', 'grass', 'gravel', 'pier', 'sand', 'pitch', 'kerb', 'quay', 'rail', 'paint'] as const;
@@ -179,8 +179,10 @@ function plant(B: Builder, A: number[], y: number, seed: number) {
   }
 }
 
-function buildings(t: Pack, rich: boolean): MeshData {
+function buildings(t: Pack, rich: boolean, way?: Float32Array): MeshData {
   const B = new Builder();
+  /** Windows are modelled only on walls a rider passes; without a way, everywhere (the film). */
+  const passed = (x: number, z: number) => { if (!way) return true; for (let i = 0; i < way.length; i += 2) if (Math.abs(way[i] - x) < 38 && Math.abs(way[i + 1] - z) < 38) return true; return false; };
   const h = t.get('bh'), s = t.get('bs'), rn = t.get('brn'), bp = t.get('bp'), bf = t.get('bf'), bi = t.get('bi');
   let ring = 0, pt = 0, ip = 0;
   for (let k = 0, o = 0; o < s.length; k++, o += 11) {
@@ -200,7 +202,7 @@ function buildings(t: Pack, rich: boolean): MeshData {
         if (L < 0.02) continue;
         const nx = (z1 - z0) / L, nz = -(x1 - x0) / L, party = (bf[pt + q] & PARTY) === 1;
         const bays = party || !bayM || H - base < 2.6 || L < 1.7 ? 0 : Math.max(1, Math.round(L / bayM));
-        const seed = k * 7.13 + q * 1.7 + H, model = rich && bays > 0 && L / bays > 1.5;
+        const seed = k * 7.13 + q * 1.7 + H, model = rich && bays > 0 && L / bays > 1.5 && passed((x0 + x1) / 2, (z0 + z1) / 2);
         if (model) facade(B, x0, z0, x1, z1, nx, nz, base, H, bays, floors, style, wall, k * 3.77 + H);
         else B.quad([x0, base, z0], [x1, base, z1], [x1, H, z1], [x0, H, z0], [nx, 0, nz], wall, bays ? [0, 0, bays, 0, bays, floors, 0, floors] : undefined);
         if (hasIns) {
@@ -243,15 +245,36 @@ function buildings(t: Pack, rich: boolean): MeshData {
   return B.done(true);
 }
 
-export function meshTile(t: Pack, rich = false): TileMesh {
+const SIDE = 320;
+/** One surface as a picture with `per` pixels to the metre. 1 is the cycle tracks. */
+function surfaceMap(t: Pack, which: number, per = 1): Uint8Array {
+  const N = SIDE * per, m = new Uint8Array(N * N), v = t.get(`p${which}`), ix = t.get(`i${which}`);
+  for (let k = 0; k < ix.length; k += 3) {
+    const [ax, az, bx, bz, cx, cz] = [0, 1, 2].flatMap((q) => [(v[ix[k + q] * 2] / 100 + SIDE / 2) * per, (v[ix[k + q] * 2 + 1] / 100 + SIDE / 2) * per]), D = (bx - ax) * (cz - az) - (bz - az) * (cx - ax); if (Math.abs(D) < 1e-6) continue;
+    for (let j = Math.max(0, Math.floor(Math.min(az, bz, cz))); j <= Math.min(N - 1, Math.max(az, bz, cz)); j++) for (let i = Math.max(0, Math.floor(Math.min(ax, bx, cx))); i <= Math.min(N - 1, Math.max(ax, bx, cx)); i++) {
+      const x = i + 0.5 - ax, z = j + 0.5 - az, u = (x * (cz - az) - z * (cx - ax)) / D, w = ((bx - ax) * z - (bz - az) * x) / D; if (u >= -0.05 && w >= -0.05 && u + w <= 1.05) m[j * N + i] = 1;
+    }
+  }
+  return m;
+}
+
+export function meshTile(t: Pack, rich = false, way?: Float32Array): TileMesh {
   const tr = t.get('tree'), trees = new Float32Array((tr.length / 4) * 4);
   for (let k = 0; k < tr.length; k += 4) { trees[k] = tr[k] / 100; trees[k + 1] = tr[k + 1] / 100; trees[k + 2] = tr[k + 2] / 100; trees[k + 3] = tr[k + 3]; }
   const lamps = Float32Array.from(t.get('lamp'), (v) => v / 100);
+  const track = surfaceMap(t, 1), wheels = rich ? [surfaceMap(t, 0, 2), surfaceMap(t, 1, 2)] : [], inWay = (x: number, z: number) => { const i = Math.floor((x + SIDE / 2) * 2), j = Math.floor((z + SIDE / 2) * 2); return i >= 0 && j >= 0 && i < SIDE * 2 && j < SIDE * 2 && wheels.some((m) => m[j * SIDE * 2 + i] === 1); };
   const parked: number[] = [], kerb = t.get('kerb'), kerbH = t.get('kerbh');
   if (rich) for (let k = 0; k < kerb.length; k += 4) {
     const x0 = kerb[k] / 100, z0 = kerb[k + 1] / 100, x1 = kerb[k + 2] / 100, z1 = kerb[k + 3] / 100, L = Math.hypot(x1 - x0, z1 - z0); if (L < 9 || kerbH[k / 2 + 1] < 11) continue; // on the pavement, never on the cycle track
     const ux = (x1 - x0) / L, uz = (z1 - z0) / L, r = rnd(x0, z0); let at = 3 + r * 5;
-    while (at < L - 5) { const n = 4 + Math.floor(rnd(at, x0) * 11); if (rnd(at, z0) > 0.52) for (let q = 0; q < n && at + q * 0.52 < L - 3; q++) if (rnd(q + at, x1) > 0.12) { const d = at + q * 0.52, j = rnd(q, at) - 0.5; parked.push(x0 + ux * d + uz * (1.15 + j * 0.18), z0 + uz * d - ux * (1.15 + j * 0.18), Math.atan2(ux, uz) + (rnd(k, 3) > 0.5 ? Math.PI : 0) + 0.18 * j); } at += n * 0.52 + 6 + rnd(at, 4) * 22; }
+    while (at < L - 5) {
+      const n = 4 + Math.floor(rnd(at, x0) * 11);
+      if (rnd(at, z0) > 0.52) for (let q = 0; q < n && at + q * 0.52 < L - 3; q++) if (rnd(q + at, x1) > 0.12) {
+        const d = at + q * 0.52, j = rnd(q, at) - 0.5, out = 1.15 + j * 0.18, off = (o: number) => !inWay(x0 + ux * d + uz * o, z0 + uz * d - ux * o);
+        if (off(0.4) && off(1.15) && off(1.9)) parked.push(x0 + ux * d + uz * out, z0 + uz * d - ux * out, Math.atan2(ux, uz) + (rnd(k, 3) > 0.5 ? Math.PI : 0) + 0.18 * j); // both wheels off the road and the cycle track
+      }
+      at += n * 0.52 + 6 + rnd(at, 4) * 22;
+    }
   }
-  return { parked: Float32Array.from(parked), ground: ground(t), buildings: buildings(t, rich), trees, lamps };
+  return { track, parked: Float32Array.from(parked), ground: ground(t), buildings: buildings(t, rich, way), trees, lamps };
 }

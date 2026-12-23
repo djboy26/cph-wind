@@ -128,6 +128,15 @@ export class BikeRider {
   private crankA = 0;
 }
 
+/** The same bicycle for ten metres away and more: two wheels, a frame, a bar. */
+export function plainBike(): THREE.BufferGeometry {
+  const out: THREE.BufferGeometry[] = [], put = (g: THREE.BufferGeometry, col: string) => { const n = g.toNonIndexed(), c = new THREE.Color(col), k = new Float32Array(n.attributes.position.count * 3); for (let i = 0; i < k.length; i += 3) c.toArray(k, i); n.deleteAttribute('uv'); n.setAttribute('color', new THREE.BufferAttribute(k, 3)); out.push(n); };
+  const rod = (x0: number, y0: number, x1: number, y1: number, w: number, col: string, z = 0) => { const L = Math.hypot(x1 - x0, y1 - y0), g = new THREE.BoxGeometry(L, w, w); g.rotateZ(Math.atan2(y1 - y0, x1 - x0)); g.translate((x0 + x1) / 2, (y0 + y1) / 2, z); put(g, col); };
+  for (const x of [-0.53, 0.53]) { const g = new THREE.TorusGeometry(0.33, 0.021, 3, 12); g.translate(x, 0.35, 0); put(g, '#191b1d'); }
+  rod(-0.53, 0.35, -0.12, 0.30, 0.03, RIDER.frame); rod(-0.12, 0.30, -0.27, 0.86, 0.035, RIDER.frame); rod(-0.12, 0.30, 0.40, 0.80, 0.04, RIDER.frame); rod(-0.24, 0.72, 0.39, 0.84, 0.035, RIDER.frame); rod(-0.53, 0.35, -0.24, 0.72, 0.022, RIDER.frame); rod(0.53, 0.35, 0.37, 1.0, 0.032, RIDER.frame); rod(-0.40, 0.92, -0.16, 0.93, 0.07, '#22201d'); rod(-0.86, 0.71, -0.40, 0.71, 0.05, '#3a3d3f');
+  { const g = new THREE.BoxGeometry(0.03, 0.03, 0.56); g.translate(0.34, 1.02, 0); put(g, '#2a2c2e'); } return mergeGeometries(out)!;
+}
+
 /** A parked bicycle as one piece, for streets full of them. Vertex colours carry the materials. */
 export function parkedBike(): THREE.BufferGeometry {
   const r = new BikeRider({ ...RIDER, bag: null }), out: THREE.BufferGeometry[] = []; r.group.updateMatrixWorld(true);

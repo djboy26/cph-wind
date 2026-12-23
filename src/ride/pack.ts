@@ -11,7 +11,10 @@ export interface Pack { get(name: string): Arr; meta: Record<string, unknown> }
 export async function readPack(url: string): Promise<Pack> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  let buf = await res.arrayBuffer();
+  return parsePack(await res.arrayBuffer());
+}
+
+export async function parsePack(buf: ArrayBuffer): Promise<Pack> {
   const magic = new Uint8Array(buf, 0, 2);
   if (magic[0] === 0x1f && magic[1] === 0x8b) {
     buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();

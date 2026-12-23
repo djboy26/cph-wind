@@ -195,6 +195,12 @@ export class Atmosphere {
     return { sky, E };
   }
 
+  /** Starts making the sky's shaders, all at once; done when they can be used without a pause. */
+  async warm() {
+    const r = this.renderer, tm = r.toneMapping, cam = this.probeCam, at = (s: THREE.Scene, t: THREE.WebGLRenderTarget) => { r.setRenderTarget(t); return r.compileAsync(s, cam); };
+    r.toneMapping = THREE.NoToneMapping; const all = [at(this.airScene, this.air as unknown as THREE.WebGLRenderTarget), at(this.skyScene, this.cube as unknown as THREE.WebGLRenderTarget), at(this.probeScene, this.probeRT)]; r.setRenderTarget(null); r.toneMapping = tm; this.pmrem.compileCubemapShader(); await Promise.all(all);
+  }
+
   /** The clouds have moved: redraw the cube the scene reflects. */
   refresh() {
     const r = this.renderer, tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping;

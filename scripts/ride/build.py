@@ -11,7 +11,7 @@ nothing here feeds it. Heights: OSM's where tagged, else a guess from the buildi
 and neighbours (about three in four), which is why the page says many heights are estimates.
 Needs: pip install shapely numpy mapbox_earcut
 """
-import gzip, json, math, os, pickle, random, struct, sys
+import json, math, os, pickle, random, sys
 from collections import Counter, defaultdict
 import numpy as np
 import shapely
@@ -22,6 +22,7 @@ from shapely.ops import linemerge, polygonize, unary_union
 import mapbox_earcut as earcut
 
 sys.path.insert(0, os.path.dirname(__file__))
+from packs import pack
 from extract import LAT0, LON0, MLAT, MLON, NEAR, WIDE, xz
 
 T = 320.0
@@ -37,23 +38,6 @@ def boxof(b):
 # Streets, kerbs, roofs and trees in full: Nordhavn to Sydhavn, Frederiksberg's edge to Refshaleøen.
 DETAIL = (12.528, 55.649, 12.625, 55.712)
 NEARB, WIDEB = boxof(DETAIL), boxof(WIDE)
-
-
-def pack(path, arrays, extra=None):
-    head, off, blobs = {}, 0, []
-    for k, a in arrays.items():
-        a = np.ascontiguousarray(a)
-        if a.size == 0: continue
-        pad = (-off) % 4
-        blobs.append(b"\0" * pad); off += pad
-        head[k] = [a.dtype.str[1:], off, int(a.size)]
-        b = a.tobytes(); blobs.append(b); off += len(b)
-    if extra: head["_"] = extra
-    h = json.dumps(head, separators=(",", ":")).encode()
-    h += b" " * ((-(len(h) + 4)) % 4)
-    raw = struct.pack("<I", len(h)) + h + b"".join(blobs)
-    with open(path, "wb") as f: f.write(gzip.compress(raw, 9, mtime=0))
-    return os.path.getsize(path)
 
 
 def polys(g):
@@ -690,3 +674,9 @@ C_["shore"] = np.round(cs * 2).clip(-32767, 32767).astype(np.int16).reshape(-1)
 
 sz = pack(f"{OUT}/city.bin.gz", C_, {"tiles": present, "bounds": [round(v) for v in NEARB.bounds], "near": nn, "sky": [round(nx0, 2), round(nz0, 2), W_ * PX, H_ * PX], "heights": dict(hsrc)})
 print("   city MB", round(sz / 1e6, 2), "boxes", len(far))
+
+# ---------------------------------------------------------------- what model.py builds the view from above out of
+if os.environ.get("KEEP"):
+    pickle.dump(dict(B=[{k: v for k, v in b.items() if k != "p"} | {"area": b["p"].area} for b in B], trees=trees, sky=sky, lm=lm, hm=hm, near=NEARB.bounds, wide=WIDEB.bounds, PX=PX,
+                     L={k: g for k, g in L_.items()}, water=water, landW=landW, greenW=greenW, farmW=farmW, roadW=roadW, far=far[:], nn=nn), open(os.environ["KEEP"], "wb"), protocol=5)
+    print("kept", os.environ["KEEP"])

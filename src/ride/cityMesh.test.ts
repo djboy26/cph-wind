@@ -28,6 +28,21 @@ describe('3D city tiles', () => {
     for (let i = 0; i < t.ground.color.length; i += 4) expect(t.ground.color[i]).toBeLessThan(SURFACES.length);
   });
 
+  it('parks no bicycle on the road or a cycle track', async () => {
+    let n = 0, on = 0;
+    for (const name of ['2_-1', '2_0']) {
+      const p = await tile(name), { parked } = meshTile(p, true); n += parked.length / 3;
+      for (const layer of [0, 1]) { // the road, the cycle tracks
+        const v = p.get(`p${layer}`), ix = p.get(`i${layer}`), at = (q: number) => [v[ix[q] * 2] / 100, v[ix[q] * 2 + 1] / 100];
+        for (let k = 0; k < ix.length; k += 3) {
+          const [ax, az] = at(k), [bx, bz] = at(k + 1), [cx, cz] = at(k + 2), D = (bx - ax) * (cz - az) - (bz - az) * (cx - ax); if (Math.abs(D) < 0.5) continue;
+          for (let i = 0; i < parked.length; i += 3) { const x = parked[i] - ax, z = parked[i + 1] - az, u = (x * (cz - az) - z * (cx - ax)) / D, w = ((bx - ax) * z - (bz - az) * x) / D; if (u > 0.1 && w > 0.1 && u + w < 0.9) on++; }
+        }
+      }
+    }
+    expect(n).toBeGreaterThan(40); expect(on).toBe(0);
+  });
+
   it('winds every triangle to face the way its normal says', async () => {
     const { ground, buildings } = meshTile(await tile('2_-1'));
     for (const m of [ground, buildings]) {

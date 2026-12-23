@@ -1,19 +1,20 @@
 {
-  "name": "Copenhagen Wind · Live wind, street by street",
-  "short_name": "CPH Wind",
-  "description": "Live per-street wind for Copenhagen cyclists, modified by building geometry. Updates every 10 minutes.",
+  "name": "Medvind",
+  "short_name": "Medvind",
+  "description": "Find vej med vinden: cykelruter i København valgt efter vinden.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f2ede2",
-  "theme_color": "#f2ede2",
+  "background_color": "#dfe5e9",
+  "theme_color": "#dfe5e9",
   "icons": [
     {
-      "src": "/app-icon.svg",
+      "src": "/medvind.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
-  ]
+  ],
+  "lang": "da"
 }

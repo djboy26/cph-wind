@@ -38,6 +38,8 @@ export interface RideState {
   /** Where the street's air goes relative to the bike, degrees clockwise from straight ahead (unwrapped). */
   airDeg: number; streetWindMs: number;
   arrived: boolean; fps: number;
+  /** Compass bearing the picture's top points at. */
+  upDeg: number;
 }
 
 interface Quality { photo: number; pixel: number; shadow: number; samples: number; streaks: number; trees: number }
@@ -67,76 +69,79 @@ export class RideEngine {
   /** The rider's still-air speed, m/s; sets the power they hold. */
   cruiseMs = 5;
 
-  private readonly renderer: THREE.WebGLRenderer;
-  private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(40, 1, 1, 16000);
-  private readonly controls: MapControls;
-  private readonly composer: EffectComposer;
-  private readonly bloom: UnrealBloomPass;
-  private readonly sun = new SunLight('#fff', 3);
-  private readonly air: Atmosphere;
-  private readonly q: Quality;
-  private readonly host: HTMLElement;
-  private weather: Weather | null = null; private light: Light | null = null; private cloudT = 0;
-  private readonly rain: Rain;
-  private readonly bulbs: THREE.Points[] = []; private readonly bulbMat = lampMaterial(); private adapt = 1;
+  protected readonly renderer: THREE.WebGLRenderer;
+  protected readonly scene = new THREE.Scene();
+  protected readonly camera = new THREE.PerspectiveCamera(40, 1, 1, 16000);
+  protected readonly controls: MapControls;
+  protected readonly composer: EffectComposer | null = null;
+  protected readonly bloom: UnrealBloomPass | null = null;
+  protected readonly sun = new SunLight('#fff', 3);
+  protected readonly air: Atmosphere;
+  protected readonly q: Quality;
+  protected readonly host: HTMLElement;
+  protected weather: Weather | null = null; protected light: Light | null = null; protected cloudT = 0;
+  protected readonly rain: Rain; protected readonly farSnow: Rain;
+  protected readonly bulbs: THREE.Points[] = []; protected readonly bulbMat = lampMaterial(); protected adapt = 1;
 
-  private readonly mats = { ground: groundMaterial(), buildings: buildingMaterial(), box: boxMaterial(), water: waterMaterial() };
-  private readonly farCols = { land: new THREE.Color(), road: new THREE.Color(), green: new THREE.Color(), farm: new THREE.Color() };
-  private readonly mask = { value: null as THREE.DataTexture | null };
-  private readonly maskRect = { value: new THREE.Vector4() };
-  private readonly boxes = new Map<string, THREE.InstancedMesh>();
-  private season: Season = seasonOf(new Date().getMonth(), new Date().getDate()); private kit: TreeKit = growTree(this.season);
-  private readonly treeMats = { wood: treeMaterial(null), spray: treeMaterial(this.kit.sprayMap), far: treeMaterial(this.kit.farMap, true) };
-  private readonly trees: { wood: THREE.InstancedMesh; spray: THREE.InstancedMesh; far: THREE.InstancedMesh; x: number; z: number }[] = [];
-  private tilesTotal = 1; private tilesDone = 0;
-  private workers: Worker[] = []; private queue: { url: string; key: string; rich: boolean }[] = [];
-  private skyPix: { d: Uint8ClampedArray; w: number; h: number; r: number[] } | null = null;
+  protected readonly mats = { ground: groundMaterial(), buildings: buildingMaterial(), box: boxMaterial(), water: waterMaterial() };
+  protected readonly farCols = { land: new THREE.Color(), road: new THREE.Color(), green: new THREE.Color(), farm: new THREE.Color() };
+  protected readonly mask = { value: null as THREE.DataTexture | null };
+  protected readonly maskRect = { value: new THREE.Vector4() };
+  protected readonly boxes = new Map<string, THREE.InstancedMesh>();
+  protected season: Season = seasonOf(new Date().getMonth(), new Date().getDate()); protected kit: TreeKit = growTree(this.season);
+  protected readonly treeMats = { wood: treeMaterial(null), spray: treeMaterial(this.kit.sprayMap), far: treeMaterial(this.kit.farMap, true) };
+  protected readonly trees: { wood: THREE.InstancedMesh; spray: THREE.InstancedMesh; far: THREE.InstancedMesh; x: number; z: number }[] = [];
+  protected tilesTotal = 1; protected tilesDone = 0;
+  protected workers: Worker[] = []; protected queue: { url: string; key: string; rich: boolean }[] = [];
+  protected skyPix: { d: Uint8ClampedArray | Uint8Array; w: number; h: number; r: number[]; /** Bytes a pixel. */ n?: number } | null = null;
 
-  private readonly wind = new Worker(new URL('./windWorker.ts', import.meta.url), { type: 'module' });
-  private windLoaded = false; private ambient: Wind = { speedMs: 5, directionDeg: 250 };
-  private field: WindField | null = null;
-  private readonly arrowGeo = arrowGeometry();
-  private readonly arrows = new Map<string, { mesh: THREE.Mesh; u: Record<string, THREE.IUniform> }>();
-  private latticeAt = { pitch: 0, x: 1e9, z: 1e9 }; private rideLatticeAt = { x: 1e9, z: 1e9 };
-  private readonly streaks: Streaks;
+  protected readonly wind = new Worker(new URL('./windWorker.ts', import.meta.url), { type: 'module' });
+  protected windLoaded = false; protected ambient: Wind = { speedMs: 5, directionDeg: 250 };
+  protected field: WindField | null = null;
+  protected readonly arrowGeo = arrowGeometry();
+  protected readonly arrows = new Map<string, { mesh: THREE.Mesh; u: Record<string, THREE.IUniform> }>();
+  protected latticeAt = { pitch: 0, x: 1e9, z: 1e9 }; protected rideLatticeAt = { x: 1e9, z: 1e9 };
+  protected readonly streaks: Streaks;
 
-  private bike = new BikeRider();
+  protected bike = new BikeRider();
   /** Dresses the rider for the weather. */
   dress(c: Clothes) { const old = this.bike; this.scene.remove(old.group); this.bike = new BikeRider(c); this.bike.lights(shared.uLamps.value * 0.5); this.bike.group.visible = old.group.visible; this.scene.add(this.bike.group); }
-  private readonly routeGroup = new THREE.Group();
-  private readonly routeU = { uWidth: { value: 3 }, uLift: { value: 0.4 }, uDone: { value: -1 }, uShown: { value: 1e9 }, uTime: shared.uTime, uUnadapt: shared.uUnadapt };
-  private readonly routeGhost = { value: 0.3 }; readonly routeA = { value: 0.92 }; /** A dark rim, so the chosen way stands out among several. */ readonly routeEdge = { value: 0 }; wide = 1;
-  private track: Track | null = null;
-  private dist = 0; private speed = 0; private head = 0; private turn = 0; private breeze = { x: 0, z: 0, deg: 0, ms: 0 };
-  private orbit = { yaw: 0, pitch: 0, zoom: 1 };
-  private pins: { el: HTMLElement; p: THREE.Vector3 }[] = [];
+  protected readonly routeGroup = new THREE.Group();
+  protected readonly routeU = { uWidth: { value: 3 }, uLift: { value: 0.4 }, uDone: { value: -1 }, uShown: { value: 1e9 }, uTime: shared.uTime, uUnadapt: shared.uUnadapt };
+  protected readonly routeGhost = { value: 0.3 }; readonly routeA = { value: 0.92 }; /** A dark rim, so the chosen way stands out among several. */ readonly routeEdge = { value: 0 }; wide = 1;
+  protected track: Track | null = null;
+  protected dist = 0; protected speed = 0; protected head = 0; protected turn = 0; protected breeze = { x: 0, z: 0, deg: 0, ms: 0 };
+  protected orbit = { yaw: 0, pitch: 0, zoom: 1 };
+  protected pins: { el: HTMLElement; p: THREE.Vector3 }[] = [];
 
-  private fly: { t: number; dur: number; p0: THREE.Vector3; q0: THREE.Vector3; p1: THREE.Vector3; q1: THREE.Vector3 } | null = null;
-  private readonly aim = new THREE.Vector3(); private readonly camP = new THREE.Vector3();
-  private blend = 1; private blendFrom = { p: new THREE.Vector3(), a: new THREE.Vector3() };
-  private last = 0; private raf = 0; private tick = 0; private frames = 0; private fps = 60; private fpsT = 0;
-  private disposed = false;
-  private readonly still: boolean;
+  protected fly: { t: number; dur: number; p0: THREE.Vector3; q0: THREE.Vector3; p1: THREE.Vector3; q1: THREE.Vector3 } | null = null;
+  protected readonly aim = new THREE.Vector3(); protected readonly camP = new THREE.Vector3();
+  protected blend = 1; protected blendFrom = { p: new THREE.Vector3(), a: new THREE.Vector3() };
+  protected last = 0; protected raf = 0; protected tick = 0; protected frames = 0; protected fps = 60; protected fpsT = 0;
+  protected disposed = false;
+  protected readonly still: boolean;
 
   /** Set by the film script: takes over the camera and the drawing. */
   shot: ((dt: number) => void) | null = null; film: FilmRig | null = null;
   /** Route drawn so far, 0..1, and how loud the wind is drawn. */
   reveal = 1; whole = false; windShow = 1; cityA = 1; rideA = 1; readonly tune = shared;
 
-  constructor(host: HTMLElement, opts: { quality: 'high' | 'low'; reducedMotion: boolean }) {
+  constructor(host: HTMLElement, opts: { quality: 'high' | 'low'; reducedMotion: boolean; /** A subclass starts itself once its own fields exist. */ later?: boolean }) {
     this.host = host; this.q = QUALITY[opts.quality]; this.still = opts.reducedMotion;
-    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ antialias: !!opts.later, powerPreference: 'high-performance' });
+    if (opts.later) this.renderer.debug.checkShaderErrors = false; // asking for the log waits for the compiler
     this.dom = this.renderer.domElement; host.appendChild(this.dom);
     this.dom.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.q.pixel));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.air = new Atmosphere(this.renderer, shared.uWind, shared.uTime); shared.uSkyCube.value = this.air.cube.texture;
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.q.samples });
-    this.composer = new EffectComposer(this.renderer, rt);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.6, 1.0);
-    this.composer.addPass(new RenderPass(this.scene, this.camera)); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
+    if (!opts.later) { // the app draws straight to the screen; the film rig brings its own passes
+      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.q.samples });
+      this.composer = new EffectComposer(this.renderer, rt);
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.6, 1.0);
+      this.composer.addPass(new RenderPass(this.scene, this.camera)); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
+    }
 
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(this.q.shadow, this.q.shadow); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.35; this.sun.shadow.radius = 1.6;
     this.scene.add(this.sun);
@@ -154,15 +159,15 @@ export class RideEngine {
     applySeason(new Date().getMonth()); this.setWeather({ at: new Date(), cloud: 0.5, precipMm: 0, tempC: 8, humidity: 75, fog: false, snow: false });
     new ResizeObserver(() => this.resize()).observe(host); this.resize();
     this.camera.position.set(-1500, 1300, 1900); this.controls.target.set(0, 0, 0);
-    void this.load();
-    this.raf = requestAnimationFrame(this.loop);
+    if (!opts.later) this.begin();
   }
+  protected begin() { void this.load(); this.raf = requestAnimationFrame(this.loop); }
 
   dispose() { this.disposed = true; cancelAnimationFrame(this.raf); this.workers.forEach((w) => w.terminate()); this.wind.terminate(); this.air.dispose(); this.renderer.dispose(); this.dom.remove(); }
 
   // ------------------------------------------------------------ city
 
-  private async load() {
+  protected async load() {
     const city = await readPack(dataUrl('ride/city.bin.gz'));
     if (this.disposed) return;
     const meta = city.meta as { tiles: [number, number][]; sky: number[] };
@@ -221,22 +226,22 @@ export class RideEngine {
   }
 
   /** Modelled windows and cornices where a ride through the centre passes; elsewhere they are drawn. */
-  private isRich(i: number, j: number) {
+  protected isRich(i: number, j: number) {
     const way = (window as unknown as { __rich?: [number, number][] }).__rich; // the film script names its own way
     if (way) { const x = (i + 0.5) * TILE_M, z = (j + 0.5) * TILE_M; return way.some(([lo, la]) => { const [a, b] = toXZ(lo, la); return Math.hypot(x - a, z - b) < 430; }); }
     return this.nearCentre(i, j);
   }
-  private nearCentre(i: number, j: number) { const x = (i + 0.5) * TILE_M, z = (j + 0.5) * TILE_M, [ax, az] = toXZ(12.5905, 55.6795), [bx, bz] = toXZ(12.5595, 55.6890), dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return this.q.photo > 600 && Math.hypot(x - ax - dx * t, z - az - dz * t) < 520; }
+  protected nearCentre(i: number, j: number) { const x = (i + 0.5) * TILE_M, z = (j + 0.5) * TILE_M, [ax, az] = toXZ(12.5905, 55.6795), [bx, bz] = toXZ(12.5595, 55.6890), dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return this.q.photo > 600 && Math.hypot(x - ax - dx * t, z - az - dz * t) < 520; }
 
   /** Nearest tile to what is being looked at goes first. */
-  private next(w: Worker) {
+  protected next(w: Worker) {
     if (!this.queue.length || this.disposed) return;
     const c = this.focus(); let best = 0, d = Infinity;
     this.queue.forEach((t, k) => { const [i, j] = t.key.split('_').map(Number), q = Math.hypot((i + 0.5) * TILE_M - c.x, (j + 0.5) * TILE_M - c.z); if (q < d) { d = q; best = k; } });
     w.postMessage(this.queue.splice(best, 1)[0]);
   }
 
-  private addTile(key: string, t: TileMesh) {
+  protected addTile(key: string, t: TileMesh) {
     const [i, j] = key.split('_').map(Number), x = (i + 0.5) * TILE_M, z = (j + 0.5) * TILE_M;
     const geo = (m: MeshData) => {
       const g = new THREE.BufferGeometry();
@@ -245,44 +250,51 @@ export class RideEngine {
     };
     if (t.ground.index.length) { const g = new THREE.Mesh(geo(t.ground), this.mats.ground); g.position.set(x, 0, z); g.receiveShadow = true; this.fix(g); }
     if (t.buildings.index.length) { const b = new THREE.Mesh(geo(t.buildings), this.mats.buildings); b.position.set(x, 0, z); b.castShadow = b.receiveShadow = true; this.fix(b); }
-    const n = Math.floor((t.trees.length / 4) * this.q.trees);
-    if (n) {
-      const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), col = new THREE.Color();
-      const make = (g: THREE.BufferGeometry, mat: THREE.Material) => { const m = new THREE.InstancedMesh(g, mat, n); m.receiveShadow = true; m.position.set(x, 0.1, z); return m; };
-      const set = { wood: make(this.kit.wood, this.treeMats.wood), spray: make(this.kit.spray, this.treeMats.spray), far: make(this.kit.far, this.treeMats.far) }, all = [set.wood, set.spray, set.far];
-      set.wood.castShadow = set.far.castShadow = true; set.spray.castShadow = this.season !== 'bare';
-      for (let k = 0; k < n; k++) {
-        const o = k * 4, r = Math.abs(Math.sin(t.trees[o] * 12.9 + t.trees[o + 1] * 78.2) * 43758.5) % 1, r2 = (r * 97.3) % 1, h = t.trees[o + 2] * 1.05, w = h * (0.82 + r2 * 0.34);
-        M.compose(new THREE.Vector3(t.trees[o], 0, t.trees[o + 1]), Q.setFromEuler(E.set((r2 - 0.5) * 0.06, r * 6.28, (r - 0.5) * 0.06)), new THREE.Vector3(w, h, w));
-        col.setRGB(0.86 + r * 0.26, 0.88 + r2 * 0.2, 0.84 + r * 0.22); for (const m of all) { m.setMatrixAt(k, M); m.setColorAt(k, col); }
-      }
-      for (const m of all) { m.computeBoundingSphere(); this.fix(m); }
-      set.wood.visible = set.spray.visible = false; this.trees.push({ ...set, x, z });
-    }
+    this.plant(t.trees, x, z);
     this.park(t.parked, x, z);
     if (t.lamps.length) {
       const nl = t.lamps.length / 2, P = new Float32Array(nl * 3), g = new THREE.BufferGeometry(); for (let k = 0; k < nl; k++) P.set([t.lamps[k * 2], 6.6, t.lamps[k * 2 + 1]], k * 3);
       g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.computeBoundingSphere(); const im = new THREE.Points(g, this.bulbMat); im.position.set(x, 0, z); im.renderOrder = 5; this.fix(im); this.bulbs.push(im);
     }
     const b = this.boxes.get(key); if (b) { this.scene.remove(b); b.dispose(); this.boxes.delete(key); }
+    this.cut(i, j);
+  }
+  /** The plain city makes room for the tile. */
+  protected cut(i: number, j: number) {
     const tex = this.mask.value!, r = this.maskRect.value, c = Math.round((i * TILE_M - r.x) / TILE_M), q = Math.round((j * TILE_M - r.y) / TILE_M);
     (tex.image.data as Uint8Array)[q * tex.image.width + c] = 255; tex.needsUpdate = true;
   }
-  private parkedKit: { g: THREE.BufferGeometry; m: THREE.Material } | null = null;
-  private park(p: Float32Array, x: number, z: number) {
+  protected plant(at: Float32Array, x: number, z: number) {
+    const n = Math.floor((at.length / 4) * this.q.trees);
+    if (n) {
+      const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), col = new THREE.Color();
+      const make = (g: THREE.BufferGeometry, mat: THREE.Material) => { const m = new THREE.InstancedMesh(g, mat, n); m.receiveShadow = true; m.position.set(x, 0.1, z); return m; };
+      const set = { wood: make(this.kit.wood, this.treeMats.wood), spray: make(this.kit.spray, this.treeMats.spray), far: make(this.kit.far, this.treeMats.far) }, all = [set.wood, set.spray, set.far];
+      set.wood.castShadow = set.far.castShadow = true; set.spray.castShadow = this.season !== 'bare';
+      for (let k = 0; k < n; k++) {
+        const o = k * 4, r = Math.abs(Math.sin(at[o] * 12.9 + at[o + 1] * 78.2) * 43758.5) % 1, r2 = (r * 97.3) % 1, h = at[o + 2] * 1.05, w = h * (0.82 + r2 * 0.34);
+        M.compose(new THREE.Vector3(at[o], 0, at[o + 1]), Q.setFromEuler(E.set((r2 - 0.5) * 0.06, r * 6.28, (r - 0.5) * 0.06)), new THREE.Vector3(w, h, w));
+        col.setRGB(0.86 + r * 0.26, 0.88 + r2 * 0.2, 0.84 + r * 0.22); for (const m of all) { m.setMatrixAt(k, M); m.setColorAt(k, col); }
+      }
+      for (const m of all) { m.computeBoundingSphere(); this.fix(m); }
+      set.wood.visible = set.spray.visible = false; this.trees.push({ ...set, x, z });
+    }
+  }
+  protected parkedKit: { g: THREE.BufferGeometry; m: THREE.Material } | null = null;
+  protected park(p: Float32Array, x: number, z: number) {
     if (!p.length) return; const kit = (this.parkedKit ??= { g: parkedBike(), m: plain(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.15 }), 'parked') });
     const n = p.length / 3, m = new THREE.InstancedMesh(kit.g, kit.m, n), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(1, 1, 1), c = new THREE.Color(), tint = ['#ffffff', '#ffffff', '#c9d6e8', '#e8d9c0', '#d7e6d4', '#e6dcd6'];
     for (let k = 0; k < n; k++) { const r = Math.abs(Math.sin(p[k * 3] * 91.7 + p[k * 3 + 1] * 37.1)); m.setMatrixAt(k, M.compose(new THREE.Vector3(p[k * 3], 0.12, p[k * 3 + 1]), Q.setFromEuler(E.set(0.07 + r * 0.06, p[k * 3 + 2], 0, 'YXZ')), S)); m.setColorAt(k, c.set(tint[Math.floor(r * 5.99)]).multiplyScalar(0.9 + r * 0.5)); }
     m.computeBoundingSphere(); m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; this.fix(m); this.parkedAt.push({ m, x, z });
   }
-  private readonly parkedAt: { m: THREE.InstancedMesh; x: number; z: number }[] = [];
+  protected readonly parkedAt: { m: THREE.InstancedMesh; x: number; z: number }[] = [];
 
   /** Other people on bikes, each keeping their own distance and side of the lane. */
   /** How close any two riders are, metres: nobody may ride through anybody. */
   gap = Infinity;
-  private readonly others: { b: BikeRider; now: number; at: number; v: number; side: number; back: boolean }[] = [];
+  protected readonly others: { b: BikeRider; now: number; at: number; v: number; side: number; back: boolean }[] = [];
   company(list: { at: number; v: number; side: number; back?: boolean; clothes: Clothes }[]) { for (const o of this.others) this.scene.remove(o.b.group); this.others.length = 0; for (const q of list) { const b = new BikeRider(q.clothes); b.lights(0); this.scene.add(b.group); this.others.push({ b, now: q.v, at: q.at, v: q.v, side: q.side, back: !!q.back }); } }
-  private rideOthers(dt: number) {
+  protected rideOthers(dt: number) {
     const t = this.track; if (!t) return;
     // Nobody rides through anybody: whoever is behind in the same lane holds back, whoever is in front moves on.
     const GAP = 9, me = this.dist;
@@ -296,13 +308,13 @@ export class RideEngine {
     for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) this.gap = Math.min(this.gap, all[i].position.distanceTo(all[j].position));
   }
 
-  private fix(o: THREE.Object3D) { o.updateMatrixWorld(); o.matrixAutoUpdate = false; this.scene.add(o); }
+  protected fix(o: THREE.Object3D) { o.updateMatrixWorld(); o.matrixAutoUpdate = false; this.scene.add(o); }
 
   /** 0..1: how much sky the spot sees; 1 over open water and squares. */
-  private openAt = (x: number, z: number) => {
+  protected openAt = (x: number, z: number) => {
     const s = this.skyPix; if (!s) return 0;
     const u = Math.floor(((x - s.r[0]) / s.r[2]) * s.w), v = Math.floor(((z - s.r[1]) / s.r[3]) * s.h);
-    return u < 0 || v < 0 || u >= s.w || v >= s.h ? 0 : s.d[(v * s.w + u) * 4] / 255;
+    return u < 0 || v < 0 || u >= s.w || v >= s.h ? 0 : s.d[(v * s.w + u) * (s.n ?? 4)] / 255;
   };
 
   // ------------------------------------------------------------ light and weather
@@ -314,7 +326,7 @@ export class RideEngine {
     this.sun.color.copy(l.color); this.sun.intensity = l.strength; this.sun.position.copy(l.dir.y > 0.02 ? l.dir : new THREE.Vector3(l.dir.x, 0.02, l.dir.z)); this.sun.castShadow = l.strength > 0.004;
     shared.uKeyDir.value.copy(l.dir); shared.uKey.value.copy(l.color).multiplyScalar(l.strength);
     shared.uLamps.value = l.lamps; shared.uLit.value = l.windows; shared.uWet.value = l.wet; shared.uSnow.value = l.snow; shared.uHaze.value = l.haze;
-    this.bloom.threshold = 1.7 / l.exposure; this.bloom.strength = l.isDark ? 0.24 : 0.04;
+    if (this.bloom) { this.bloom.threshold = 1.7 / l.exposure; this.bloom.strength = l.isDark ? 0.24 : 0.04; }
     this.farCols.land.set('#77716a'); this.farCols.road.set('#56565a'); this.farCols.green.set(this.season === 'bare' ? '#54583a' : '#52623a'); this.farCols.farm.set('#77704c');
     this.bike.lights(l.lamps * 0.5); shared.uBeamOn.value = l.lamps;
     const p = palette(l.isDark), e = l.exposure; beforeTone(p.casing, e, shared.uCasing.value); shared.uCase.value = l.isDark ? 1 : 0.9; p.bands.forEach((b, i) => beforeTone(b, e, shared.uBands.value[i]));
@@ -325,7 +337,7 @@ export class RideEngine {
 
   // ------------------------------------------------------------ wind
 
-  private send(m: WindIn) { this.wind.postMessage(m); }
+  protected send(m: WindIn) { this.wind.postMessage(m); }
 
   setWind(w: Wind) {
     this.ambient = w; const a = ((w.directionDeg + 180) * Math.PI) / 180;
@@ -334,7 +346,7 @@ export class RideEngine {
     this.send({ type: 'wind', wind: w }); if (this.weather) this.setWeather(this.weather);
   }
 
-  private onWind(m: WindOut) {
+  protected onWind(m: WindOut) {
     if (m.type === 'loaded') { this.windLoaded = true; this.latticeAt.pitch = 0; this.rideLatticeAt.x = 1e9; }
     if (m.type === 'field') this.field = new WindField(m.data, this.ambient);
     if (m.type === 'arrows') {
@@ -351,7 +363,7 @@ export class RideEngine {
   }
 
   /** Same rule as the map: neighbours sit about 24 px apart, whatever the height of the view. */
-  private updateLattice() {
+  protected updateLattice() {
     if (!this.windLoaded) return;
     const f = this.focus();
     if (this.mode === 'ride') {
@@ -371,8 +383,8 @@ export class RideEngine {
   setRoute(track: Track | null) { if (track !== this.track) this.lane = null; this.track = track; this.dist = 0; this.speed = 0; if (track) this.drawRoute(track); else this.routeGroup.clear(); }
 
   /** Metres right of the street's line to ride at, every LANE_STEP metres: the middle of the cycle track where there is one. */
-  private lane: Float32Array | null = null;
-  private offsetAt(d: number) { const l = this.lane; if (!l) return RIGHT_OF_LINE_M; const q = Math.max(0, Math.min(l.length - 1.001, d / LANE_STEP)), i = Math.floor(q); return l[i] + (l[Math.min(l.length - 1, i + 1)] - l[i]) * (q - i); }
+  protected lane: Float32Array | null = null;
+  protected offsetAt(d: number) { const l = this.lane; if (!l) return RIGHT_OF_LINE_M; const q = Math.max(0, Math.min(l.length - 1.001, d / LANE_STEP)), i = Math.floor(q); return l[i] + (l[Math.min(l.length - 1, i + 1)] - l[i]) * (q - i); }
   /** Looks down on the finished streets to find the cycle track beside the route. */
   findLane() {
     const t = this.track; if (!t) return []; const n = Math.ceil(t.lengthM / LANE_STEP) + 1, raw: (number | null)[] = [], ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), o = new THREE.Vector3(), grounds = this.scene.children.filter((m) => (m as THREE.Mesh).material === this.mats.ground);
@@ -386,7 +398,7 @@ export class RideEngine {
     this.lane = Float32Array.from(s); this.drawRoute(t); return s.map((q) => +q.toFixed(1));
   }
 
-  private drawRoute(t: Track) {
+  protected drawRoute(t: Track) {
     this.routeGroup.clear();
     const l = this.light!, cols = palette(l.isDark).route.map((c) => beforeTone(c, l.exposure));
     // Colour changes over about 12 m so a route reads as a run of winds, not a barcode.
@@ -427,7 +439,7 @@ export class RideEngine {
   }
   /** The route's colours, to fade from one wind to another. */
   routeColours(set?: Float32Array) { const m = this.routeGroup.children[0] as THREE.Mesh | undefined, a = m?.geometry.getAttribute('aC') as THREE.BufferAttribute | undefined; if (a && set && set.length === a.array.length) { a.array.set(set); a.needsUpdate = true; } return a ? Float32Array.from(a.array) : null; }
-  private readonly altGroup = new THREE.Group(); private readonly altW = { value: 3 }; readonly altMix = { value: 0 };
+  protected readonly altGroup = new THREE.Group(); protected readonly altW = { value: 3 }; readonly altMix = { value: 0 };
   /** Every route side by side, each painted by the wind it meets: now, and later in the same places. Returns each line's opacity. */
   alternatives(now: Track[], later: Track[]) {
     this.altGroup.clear(); if (!this.altGroup.parent) this.scene.add(this.altGroup);
@@ -459,7 +471,7 @@ export class RideEngine {
   // ------------------------------------------------------------ camera
 
   /** What the view is about: the rider, or the point the map turns around. */
-  private focus() { return this.mode === 'ride' && this.track ? this.bike.group.position : this.controls.target; }
+  protected focus() { return this.mode === 'ride' && this.track ? this.bike.group.position : this.controls.target; }
 
   /**
    * Frame the whole route: from the south-south-west on a wide screen, from behind the start on a
@@ -494,7 +506,7 @@ export class RideEngine {
     if (this.track) { const i = pointAt(this.track, this.dist).index; this.breeze.x = this.track.air[i * 2]; this.breeze.z = this.track.air[i * 2 + 1]; }
   }
 
-  private listenDrag() {
+  protected listenDrag() {
     let on = false, x = 0, y = 0;
     this.dom.addEventListener('pointerdown', (e) => { if (this.mode !== 'ride') return; on = true; x = e.clientX; y = e.clientY; this.dom.setPointerCapture(e.pointerId); });
     this.dom.addEventListener('pointermove', (e) => { if (!on) return; this.orbit.yaw -= (e.clientX - x) * 0.005; this.orbit.pitch = THREE.MathUtils.clamp(this.orbit.pitch + (e.clientY - y) * 0.004, -0.22, 0.9); x = e.clientX; y = e.clientY; });
@@ -503,7 +515,7 @@ export class RideEngine {
     this.dom.addEventListener('dblclick', () => { if (this.mode === 'ride') this.orbit = { yaw: 0, pitch: 0, zoom: 1 }; });
   }
 
-  private placeBike(dt: number) {
+  protected placeBike(dt: number) {
     const t = this.track; if (!t) return;
     const p = pointAt(t, this.dist), a = pointAt(t, this.dist - 1.5), b = pointAt(t, this.dist + 2.5);
     let dx = b.x - a.x, dz = b.z - a.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
@@ -512,7 +524,7 @@ export class RideEngine {
     if (dt > 0) { let d = yaw - prev; d = Math.atan2(Math.sin(d), Math.cos(d)); this.turn += (THREE.MathUtils.clamp((-d / dt) * this.speed * 0.09, -0.5, 0.5) - this.turn) * Math.min(1, dt * 6); }
   }
 
-  private ride(dt: number) {
+  protected ride(dt: number) {
     const t = this.track; if (!t) return;
     const i = pointAt(t, this.dist).index;
     // Air changes over a few metres, not in a step. The headwind is that air along the bike, so a corner turns it.
@@ -533,34 +545,36 @@ export class RideEngine {
     this.bike.update(dt, this.speed, go && over < 0, this.turn, { x: ahead - this.speed, z: side });
   }
 
-  private chase(dt: number) {
+  protected chase(dt: number) {
     const g = this.bike.group, o = this.orbit; if (!this.dragYawHeld) this.chaseYaw += Math.atan2(Math.sin(g.rotation.y - this.chaseYaw), Math.cos(g.rotation.y - this.chaseYaw)) * Math.min(1, dt * 1.9);
     const yaw = this.chaseYaw + o.yaw, el = 0.235 + o.pitch, D = 7.6 * o.zoom;
     this.aim.set(g.position.x + Math.cos(g.rotation.y) * 6, 1.55, g.position.z - Math.sin(g.rotation.y) * 6);
     this.camP.set(g.position.x - Math.cos(yaw) * Math.cos(el) * D, 1.3 + Math.sin(el) * D, g.position.z + Math.sin(yaw) * Math.cos(el) * D);
   }
-  private chaseYaw = 0; private dragYawHeld = false;
+  protected chaseYaw = 0; protected dragYawHeld = false;
 
   // ------------------------------------------------------------ frame
 
   /** Screen space the panels take, in px: the subject is centred in what is left. */
   setInsets(i: { left: number; bottom: number }) { this.insets = i; }
-  private insets = { left: 0, bottom: 0 }; private insetNow = { left: 0, bottom: 0 };
-  private inset(dt: number) {
+  /** Room taken at the top, px. */
+  insetTop = 0;
+  protected insets = { left: 0, bottom: 0 }; protected insetNow = { left: 0, bottom: 0 };
+  protected inset(dt: number) {
     const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight), k = Math.min(1, dt * 3), n = this.insetNow;
     n.left += (this.insets.left - n.left) * k; n.bottom += (this.insets.bottom - n.bottom) * k;
-    this.camera.setViewOffset(w, h, -n.left / 2, n.bottom / 2, w, h);
+    this.camera.setViewOffset(w, h, -n.left / 2, (n.bottom - this.insetTop) / 2, w, h);
   }
 
-  private resize() {
+  protected resize() {
     const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight);
-    this.renderer.setSize(w, h, false); this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h);
+    this.renderer.setSize(w, h, false); this.composer?.setPixelRatio(this.renderer.getPixelRatio()); this.composer?.setSize(w, h);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   }
 
-  private readonly loop = (now: number) => {
+  protected readonly loop = (now: number) => {
     if (this.disposed) return;
-    this.raf = requestAnimationFrame(this.loop);
+    this.raf = requestAnimationFrame(this.loop); if (this.resting(now)) return;
     const dt = Math.min(0.1, (now - (this.last || now)) / 1000); this.last = now;
     this.frame(dt);
   };
@@ -588,8 +602,8 @@ export class RideEngine {
     const lift = 0.35 + high * 18, city = this.arrows.get('city'), near = this.arrows.get('ride'), riding = this.mode === 'ride';
     const grow = Math.min(1, this.blend * 1.2);
     if (city) { city.mesh.visible = !riding || grow < 1; city.u.uLift.value = lift; city.u.uCycle.value = waveCycle(t); city.u.uFade.value.set(1e6, 2e6, (this.shot ? this.cityA : riding ? 1 - grow : 1) * this.windShow); if (this.shot && this.cityA > 0.01) city.mesh.visible = true; }
-    if (near) { near.mesh.visible = riding; near.u.uLift.value = 0.42; near.u.uCycle.value = waveCycle(t); near.u.uFade.value.set(110, 260, (this.shot ? this.rideA : grow) * this.windShow); }
-    this.routeU.uWidth.value = riding ? (this.shot ? Math.max(0.24, (D - 36) * 0.0066) : 0.24) : Math.max(1.6, D * (this.film ? 0.0066 : 0.0058)); this.routeU.uLift.value = 0.24 + high * 17; this.altW.value = this.routeU.uWidth.value * (this.light!.snow > 0.3 ? 1 : 0.72); this.routeU.uWidth.value *= this.wide; this.altGroup.visible = !riding; this.routeGhost.value = 0.32 * high; this.routeU.uDone.value = riding && !this.whole ? this.dist : -5; this.routeU.uShown.value = this.reveal >= 1 ? 1e9 : this.reveal * (this.track?.lengthM ?? 0);
+    if (near) { near.mesh.visible = riding; near.u.uLift.value = 0.42; near.u.uCycle.value = waveCycle(t); near.u.uFade.value.set(110 * this.reach, 260 * this.reach, (this.shot ? this.rideA : grow) * this.windShow); }
+    this.routeU.uWidth.value = riding ? (this.shot ? Math.max(0.24, (D - 36) * 0.0066) : 0.24 + this.aloft * D * 0.009) : Math.max(1.6, D * (this.film ? 0.0066 : 0.0058)); this.routeU.uLift.value = 0.24 + high * 17; this.altW.value = this.routeU.uWidth.value * (this.light!.snow > 0.3 ? 1 : 0.72); this.routeU.uWidth.value *= this.wide; this.altGroup.visible = !riding; this.routeGhost.value = 0.32 * high; this.routeU.uDone.value = riding && !this.whole ? this.dist : -5; this.routeU.uShown.value = this.reveal >= 1 ? 1e9 : this.reveal * (this.track?.lengthM ?? 0);
     if (++this.tick % 6 === 0) this.updateLattice();
     if (!this.still) {
       if (D < 120) this.streaks.update(dt, this.field, { x: f.x + Math.cos(this.bike.group.rotation.y) * 28, z: f.z - Math.sin(this.bike.group.rotation.y) * 28 }, 62, 0.2, 1, 0.011, this.openAt);
@@ -600,20 +614,29 @@ export class RideEngine {
 
     this.rain.update(t, this.camera.position); this.farSnow.update(t, this.camera.position); for (const b of this.bulbs) b.visible = shared.uLamps.value > 0.02;
     const g = this.bike.group; shared.uBeam.value.set(g.position.x, g.position.z, Math.cos(g.rotation.y), -Math.sin(g.rotation.y)); if (this.mode !== 'ride') shared.uBeamOn.value = 0; else if (this.light) shared.uBeamOn.value = this.light.lamps;
-    if ((this.cloudT += dt) > 6 && draw) { this.cloudT = 0; this.air.refresh(); this.scene.environment = this.air.env!.texture; }
+    if ((this.cloudT += dt) > this.cloudEvery && draw && this.air.env) { this.cloudT = 0; this.air.refresh(); this.scene.environment = this.air.env!.texture; }
     // The eye opens up in a shaded street and closes again on the bridge.
     if (this.light) {
-      const want = this.mode === 'ride' && this.blend > 0.5 ? 1 + (this.light.isDark ? 0.35 : 1.15) * (1 - Math.min(1, this.openAt(g.position.x, g.position.z) * 1.15)) : 1;
-      this.adapt += (want - this.adapt) * Math.min(1, dt * 1.1); this.renderer.toneMappingExposure = this.light.exposure * this.adapt; shared.uUnadapt.value = 1 / this.adapt; this.bloom.threshold = 1.7 / this.renderer.toneMappingExposure;
+      const shade = 1 + (this.light.isDark ? this.eyeDark : this.eyeShade) * (1 - Math.min(1, this.openAt(g.position.x, g.position.z) * 1.15)), want = this.mode === 'ride' && this.blend > 0.5 ? THREE.MathUtils.lerp(shade, this.eyeWide, this.aloft) : this.eyeWide;
+      this.adapt += (want - this.adapt) * Math.min(1, dt * 1.1); this.renderer.toneMappingExposure = this.light.exposure * this.adapt; shared.uUnadapt.value = 1 / this.adapt; if (this.bloom) this.bloom.threshold = 1.7 / this.renderer.toneMappingExposure;
     }
-    if (draw && !this.film) this.composer.render(dt);
+    if (draw && !this.film) this.paint(dt);
     this.placePins();
     this.frames++; this.fpsT += dt; if (this.fpsT > 0.5) { this.fps = this.frames / this.fpsT; this.frames = 0; this.fpsT = 0; }
     if (this.tick % 6 === 0) this.report();
   }
-  private readonly tmp = new THREE.Vector3();
+  /** Seconds between two looks at the moving clouds. */
+  protected cloudEvery = 6;
+  /** Exposure of the view from above against the sky's own, and how far up between street and sky the camera is, 0..1. */
+  protected eyeWide = 1; protected aloft = 0; /** How far the eye opens in a shaded street by day. */ protected eyeShade = 1.15; protected eyeDark = 0.35;
+  /** How far the arrows around the rider are drawn; grows when the camera rises. */
+  protected reach = 1;
+  protected paint(dt: number) { this.composer?.render(dt); }
+  /** The app rests between frames when nothing moves. */
+  protected resting(now: number) { void now; return false; }
+  protected readonly tmp = new THREE.Vector3();
 
-  private placePins() {
+  protected placePins() {
     const w = this.host.clientWidth, h = this.host.clientHeight;
     for (const q of this.pins) {
       const v = this.tmp.copy(q.p); if (this.mode === 'ride') v.y = 7; v.project(this.camera);
@@ -622,10 +645,11 @@ export class RideEngine {
     }
   }
 
-  private report() {
+  protected report() {
+    const e = this.camera.matrixWorld.elements;
     this.onState({
       mode: this.mode, ready: this.tilesDone / this.tilesTotal, distM: this.dist, speedMs: this.speed, headwindMs: this.head,
-      airDeg: this.breeze.deg, streetWindMs: this.breeze.ms, arrived: !!this.track && this.mode === 'ride' && this.dist > this.track.lengthM - 1.2, fps: this.fps,
+      airDeg: this.breeze.deg, streetWindMs: this.breeze.ms, arrived: !!this.track && this.mode === 'ride' && this.dist > this.track.lengthM - 1.2, fps: this.fps, upDeg: (Math.atan2(-e[8], e[10]) * 180) / Math.PI,
     });
   }
 

@@ -94,8 +94,9 @@ export function buildTrack(route: RouteOption, wind: Wind, nameOf: (wayId: strin
 
 /** Mean headwind between two distances, weighted by length. */
 export function meanHeadwind(t: Pick<Track, 's' | 'head'>, from: number, to: number): number {
-  let sum = 0, len = 0;
-  for (let i = 0; i + 1 < t.s.length; i++) {
+  let sum = 0, len = 0, i = 0;
+  for (let hi = t.s.length - 1; hi - i > 1;) { const m = (i + hi) >> 1; if (t.s[m] <= from) i = m; else hi = m; }
+  for (; i + 1 < t.s.length && t.s[i] < to; i++) {
     const L = Math.min(to, t.s[i + 1]) - Math.max(from, t.s[i]);
     if (L > 0) { sum += t.head[i] * L; len += L; }
   }

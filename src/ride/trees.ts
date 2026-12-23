@@ -48,7 +48,8 @@ const LEAF: Record<Season, string[]> = { bare: [], leaf: ['#52682d', '#5f7734', 
 function texture(cv: HTMLCanvasElement, base: string): THREE.Texture {
   const w = cv.width, h = cv.height, d = cv.getContext('2d')!.getImageData(0, 0, w, h), c = new THREE.Color(base), rgb = [c.r, c.g, c.b].map((v) => Math.round(new THREE.Color(v, v, v).convertLinearToSRGB().r * 255));
   for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3] < 8) { d.data[i] = rgb[0]; d.data[i + 1] = rgb[1]; d.data[i + 2] = rgb[2]; }
-  const t = new THREE.DataTexture(new Uint8Array(d.data.buffer), w, h, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
+  const up = new Uint8Array(d.data.length); for (let y = 0; y < h; y++) up.set(d.data.subarray(y * w * 4, (y + 1) * w * 4), (h - 1 - y) * w * 4); // a canvas starts at the top, a texture at the bottom
+  const t = new THREE.DataTexture(up, w, h, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
   return t;
 }
 const canvas = (n: number) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
@@ -72,9 +73,12 @@ function sprayTexture(season: Season) {
 /** The whole tree as a picture, from its own skeleton. */
 function portraitTexture(limbs: Limb[], tips: Tip[], season: Season) {
   const N = 512, cv = canvas(N), g = cv.getContext('2d')!, R = rng(5), X = (x: number) => (x + 0.5) * N, Y = (y: number) => N - 2 - y * (N - 6); g.lineCap = 'round';
-  for (const l of limbs) { g.strokeStyle = BARK; g.lineWidth = Math.max(1.1, (l.r0 + l.r1) * N * 0.9); g.beginPath(); g.moveTo(X(l.a.x), Y(l.a.y)); g.lineTo(X(l.b.x), Y(l.b.y)); g.stroke(); }
-  g.globalAlpha = 0.62;
-  for (const t of tips) for (let k = 0; k < 9; k++) { const a = Math.atan2(t.d.y, t.d.x) + (R() - 0.5) * 1.7, L = 0.03 + R() * 0.055; g.lineWidth = 0.9; g.strokeStyle = BARK; g.beginPath(); g.moveTo(X(t.p.x), Y(t.p.y)); g.quadraticCurveTo(X(t.p.x + Math.cos(a) * L * 0.5), Y(t.p.y + Math.sin(a) * L * 0.5), X(t.p.x + Math.cos(a + 0.25) * L), Y(t.p.y + Math.sin(a + 0.25) * L)); g.stroke(); }
+  // Flattened to one picture, every twig of a round crown would land on every other and close it. Bare, each patch of
+  // the picture takes only so many of the finest, the ones behind paler, so the sky shows through as between real branches.
+  const bare = season === 'bare', full = new Uint8Array(32 * 32), room = (x: number, y: number, most: number) => { if (!bare) return true; const i = Math.min(1023, Math.max(0, (Y(y) >> 4) * 32 + (X(x) >> 4))); return full[i] < most && !!++full[i]; };
+  const tone = (z: number) => (bare ? 0.6 + 0.4 * THREE.MathUtils.clamp(0.5 + z * 2.2, 0, 1) : 1);
+  for (const l of limbs) { if (l.level > 2 && !room((l.a.x + l.b.x) / 2, (l.a.y + l.b.y) / 2, 5)) continue; g.globalAlpha = l.level < 2 ? 1 : tone(l.a.z); g.strokeStyle = BARK; g.lineWidth = Math.max(bare ? 0.9 : 1.1, (l.r0 + l.r1) * N * (bare && l.level > 0 ? 0.62 : 0.9)); g.beginPath(); g.moveTo(X(l.a.x), Y(l.a.y)); g.lineTo(X(l.b.x), Y(l.b.y)); g.stroke(); }
+  for (const t of tips) { if (!room(t.p.x, t.p.y, 7)) continue; g.globalAlpha = 0.62 * tone(t.p.z); for (let k = 0; k < (bare ? 3 : 9); k++) { const a = Math.atan2(t.d.y, t.d.x) + (R() - 0.5) * 1.7, L = 0.03 + R() * 0.055; g.lineWidth = 0.9; g.strokeStyle = BARK; g.beginPath(); g.moveTo(X(t.p.x), Y(t.p.y)); g.quadraticCurveTo(X(t.p.x + Math.cos(a) * L * 0.5), Y(t.p.y + Math.sin(a) * L * 0.5), X(t.p.x + Math.cos(a + 0.25) * L), Y(t.p.y + Math.sin(a + 0.25) * L)); g.stroke(); } }
   g.globalAlpha = 1; const L = LEAF[season];
   if (L.length) for (const t of tips) for (let k = 0; k < 26; k++) leafDot(g, X(t.p.x + (R() - 0.5) * 0.13), Y(t.p.y + (R() - 0.45) * 0.12), 2.6 + R() * 3.2, L[Math.floor(R() * L.length)], R() * 3);
   return texture(cv, season === 'bare' ? BARK : LEAF[season][0]);
@@ -129,6 +133,6 @@ export function growTree(season: Season, leafy = 3200): TreeKit {
     cards.push(white(g, (p) => { const k = 0.62 + 0.5 * THREE.MathUtils.clamp(p.distanceTo(mid) / 0.42, 0, 1); return new THREE.Color(k, k, k); }));
   };
   const keep = Math.ceil(tips.length / 170); tips.forEach((t, i) => { if (i % keep === 0) quad(t.p, t.d.clone().lerp(Y, 0.15).normalize(), 0.15 + R() * 0.06); });
-  const far = [0, 1, 2].map((k) => { const g = new THREE.PlaneGeometry(1, 1); g.translate(0, 0.5, 0); g.rotateY((k * Math.PI) / 3); const n = g.attributes.normal, p = g.attributes.position; for (let i = 0; i < n.count; i++) { const q = new THREE.Vector3(p.getX(i), 0.45, p.getZ(i)).normalize(); n.setXYZ(i, q.x, q.y, q.z); } return white(g, (v) => { const s = 0.72 + 0.35 * v.y; return new THREE.Color(s, s, s); }); });
+  const far = [0, 1, 2].map((k) => { const g = new THREE.PlaneGeometry(1, 1); g.translate(0, 0.5, 0); g.rotateY((k * Math.PI) / 3); const n = g.attributes.normal, p = g.attributes.position; for (let i = 0; i < n.count; i++) { const q = new THREE.Vector3(p.getX(i) * 0.5, 0.9, p.getZ(i) * 0.5).normalize(); n.setXYZ(i, q.x, q.y, q.z); } return white(g, (v) => { const s = 0.72 + 0.35 * v.y; return new THREE.Color(s, s, s); }); });
   return { wood: mergeGeometries(wood)!, spray: mergeGeometries(cards)!, sprayMap: sprayTexture(season), far: mergeGeometries(far)!, farMap: portraitTexture(limbs, tips, season) };
 }

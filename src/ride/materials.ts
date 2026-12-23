@@ -67,16 +67,18 @@ void photo(int l, vec2 m, bool mixTwo, out vec3 k, out vec2 tilt) {
   k = mix(vec3(1.0), a / avg, uPhoto); tilt = (n * 2.0 - 1.0) * uPhoto;
 }
 /** Lamplight reaching a spot: straight down on the street, weaker up the walls beside it. */
-vec3 lampAt(vec2 xz, float y, float facing) { if (uLamps <= 0.0) return vec3(0.0); vec2 u = skyUv(xz); float e = texture2D(uLampMap, u).r * 1.4 * inMap(u); e *= mix(1.0, 0.5 * exp(-max(0.0, y - 5.0) * 0.23), facing); return vec3(1.0, 0.80, 0.56) * e * uLamps * 0.2; }
+vec3 lampAt(vec2 xz, float y, float facing) { if (uLamps <= 0.0) return vec3(0.0); vec2 u = skyUv(xz); float e = texture2D(uLampMap, u).r * 1.4 * inMap(u); e *= mix(1.0, 0.5 * exp(-max(0.0, y - 5.0) * 0.23), facing); return vec3(1.0, 0.85, 0.67) * e * uLamps * 0.2; }
+/** The same beside a street, where lamps on wires and shop windows fill what the lamp map does not know. */
+vec3 streetLamp(vec2 xz, float y, float facing) { return max(lampAt(xz, y, facing), vec3(1.0, 0.85, 0.67) * uLamps * 0.042 * mix(1.0, 0.9 * exp(-max(0.0, y - 3.0) * 0.20), facing)); }
 vec3 beamAt(vec3 p, vec3 n) { if (uBeamOn <= 0.0) return vec3(0.0); vec2 d = p.xz - uBeam.xy; float a = dot(d, uBeam.zw), s = dot(d, vec2(-uBeam.w, uBeam.z)); if (a < 0.4) return vec3(0.0); float w = 0.24 * a + 0.25; return vec3(0.95, 0.98, 1.0) * uBeamOn * 0.16 * exp(-s * s / (w * w)) * smoothstep(0.6, 3.0, a) * exp(-a * 0.16) * (0.3 + 0.7 * n.y) * smoothstep(2.2, 0.2, p.y); }`;
 
 /** Air between the eye and the thing takes the colour of the sky behind it. */
-const HAZE_FRAG = /* glsl */`{ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(40.0)); vec3 hv = vWPos - cameraPosition; float hd = length(hv); hv /= hd;
+export const HAZE_FRAG = /* glsl */`{ gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(40.0)); vec3 hv = vWPos - cameraPosition; float hd = length(hv); hv /= hd;
   float hf = max(1.0 - exp(-hd * uHaze), smoothstep(uFar.x, uFar.y, hd)); gl_FragColor.rgb = mix(gl_FragColor.rgb, textureLod(uSkyCube, vec3(hv.x, 0.035, hv.z), 2.5).rgb, hf); }`;
 
-interface Patch { vertPars?: string; vert?: string; fragPars?: string; color?: string }
+export interface Patch { vertPars?: string; vert?: string; fragPars?: string; color?: string }
 
-function patch(m: THREE.MeshStandardMaterial, p: Patch, key: string) {
+export function patch(m: THREE.MeshStandardMaterial, p: Patch, key: string) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, shared);
     s.vertexShader = s.vertexShader
@@ -134,7 +136,7 @@ export function groundMaterial() {
         vec2 wq = vec2(dot(p, uWind.xy), dot(p, vec2(-uWind.y, uWind.x))); float sp = uWind.z, dr = fb3(vec2(wq.x * 0.24 - uTime * sp * 0.16, wq.y * 1.9 + 0.8 * sin(wq.x * 0.21 - uTime * sp * 0.05))) * (0.82 + 0.36 * vn(vec2(wq.x * 2.2 - uTime * sp * 1.4, wq.y * 11.0))), veil = smoothstep(0.50, 0.74, dr) * smoothstep(5.0, 13.0, sp) * top * uSnow; s = max(s * (0.86 + 0.28 * vn(p * 9.0)), veil * 0.62); s = min(s, 1.0); if (vSurf <= 1) s = mix(s, 0.42, smoothstep(0.12, 0.7, max(fwidth(p.x), fwidth(p.y))));
         g = mix(g, vec3(0.80, 0.83, 0.87), s * 0.93); gRough = mix(gRough, 0.95, s); }
       diffuseColor.rgb = g; float sky = skySeen(p); gSky = pow(sky, 1.15); gSpec = smoothstep(0.1, 0.8, sky);
-      gLamp = lampAt(p, vWPos.y, 0.0);`,
+      gLamp = streetLamp(p, vWPos.y, 0.0);`,
   }, 'ride-ground');
 }
 
@@ -157,14 +159,14 @@ export function buildingMaterial() {
         vec3 paint = kind == 1.0 ? vec3(0.035, 0.05, 0.047) : kind == 2.0 ? mix(vec3(0.03, 0.075, 0.06), vec3(0.13, 0.03, 0.028), step(0.55, id)) : kind == 3.0 ? vec3(0.05) : id > 0.3 ? vec3(0.66, 0.65, 0.61) : id > 0.15 ? vec3(0.05, 0.10, 0.085) : vec3(0.22, 0.25, 0.27);
         vec3 V = normalize(vWPos - cameraPosition), N = normalize(vWNor + (vec3(along.x, 0.0, along.y) * (r1 - 0.5) + vec3(0.0, r2 - 0.5, 0.0)) * 0.03 + (vec3(along.x, 0.0, along.y) * (vn(wp * 1.7 + kb) - 0.5) + vec3(0.0, vn(wp * 1.9 - kb) - 0.5, 0.0)) * 0.012), Rf = reflect(V, N);
         float ndv = clamp(-dot(V, N), 0.0, 1.0), F = mix(0.05 + 0.95 * pow(1.0 - ndv, 5.0), 1.0, 0.10), seen = skySeen(vWPos.xz + vWNor.xz * 5.0), roofline = mix(0.85, 0.02, seen) - y * 0.022;
-        float clearS = smoothstep(roofline - 0.05, roofline + 0.10, Rf.y); vec3 across = textureLod(uSkyCube, vec3(-Rf.x, 0.3, -Rf.z), 5.0).rgb * vec3(0.20, 0.17, 0.14) + uBounce * uFilm * 0.05; vec3 refl = mix(across, textureLod(uSkyCube, vec3(Rf.x, abs(Rf.y), Rf.z), 0.5).rgb, clearS);
+        float clearS = smoothstep(roofline - 0.05, roofline + 0.10, Rf.y); vec3 across = textureLod(uSkyCube, vec3(-Rf.x, 0.3, -Rf.z), 5.0).rgb * vec3(0.165, 0.16, 0.155) + uBounce * uFilm * 0.05; vec3 refl = mix(across, textureLod(uSkyCube, vec3(Rf.x, abs(Rf.y), Rf.z), 0.5).rgb, clearS);
         // The room: its back wall and ceiling seen through the pane, curtains at the sides.
-        vec3 I = vec3(dot(V, vec3(along.x, 0.0, along.y)), V.y, max(-dot(V, vWNor), 0.12)); float D = 3.2, dz = D / I.z, dy = I.y > 0.0 ? (hw.y + 0.35 - q.y) / I.y : I.y < -0.001 ? (-hw.y - 0.8 - q.y) / I.y : 1e3; vec3 room = dy < dz ? (I.y > 0.0 ? vec3(0.20) : vec3(0.075, 0.055, 0.04)) * exp(-dy * 0.5) : mix(vec3(0.10, 0.095, 0.085), vec3(0.055, 0.06, 0.06), r1) * 0.45;
+        vec3 I = vec3(dot(V, vec3(along.x, 0.0, along.y)), V.y, max(-dot(V, vWNor), 0.12)); float D = 3.2, dz = D / I.z, dy = I.y > 0.0 ? (hw.y + 0.35 - q.y) / I.y : I.y < -0.001 ? (-hw.y - 0.8 - q.y) / I.y : 1e3; vec3 room = dy < dz ? (I.y > 0.0 ? vec3(0.20) : vec3(0.075, 0.055, 0.04)) * exp(-dy * 0.5) : mix(vec3(0.075, 0.075, 0.072), vec3(0.045, 0.05, 0.052), r1) * 0.36;
         float cur = smoothstep(0.42, 0.5, a.x / hw.x + (r2 - 0.5) * 0.5 + 0.03 * sin(q.x * 60.0)) * step(0.45, r1) * (kind == 1.0 ? 0.0 : 1.0); room = mix(room, vec3(0.34, 0.33, 0.30) * (0.8 + 0.2 * sin(q.x * 55.0)), cur * 0.8); if (kind == 1.0) room = mix(room, vec3(0.16, 0.12, 0.08), 0.35 * step(q.y, -hw.y * 0.35));
-        float litw = step(1.0 - uLit, r2); vec3 lamp = mix(vec3(1.0, 0.74, 0.46), vec3(1.0, 0.88, 0.72), r1) * litw * 0.05;
-        float g = glass; b = mix(paint, room * (1.0 - F), g); gEmit = (refl * F + lamp) * g; gRough = mix(0.45, 0.10, g); gSpec = 1.0 - g; gSky = pow(skySeen(vWPos.xz + vWNor.xz * 1.8), 0.9) * 0.9; gSky = mix(gSky, 1.0, smoothstep(0.0, 22.0, y)); gLamp = lampAt(vWPos.xz + vWNor.xz * 2.5, y, 1.0);
+        float litw = step(1.0 - uLit * 0.62, r2); vec3 lamp = mix(vec3(1.0, 0.66, 0.36), vec3(1.0, 0.80, 0.56), r1) * litw * (0.006 + 0.014 * r1) * (0.55 + 0.45 * smoothstep(-hw.y, hw.y, q.y)) * mix(1.0, 0.5, cur);
+        float g = glass; b = mix(paint, room * (1.0 - F), g); gEmit = (refl * F + lamp) * g; gRough = mix(0.45, 0.10, g); gSpec = 1.0 - g; gSky = pow(skySeen(vWPos.xz + vWNor.xz * 1.8), 0.9) * 0.9; gSky = mix(gSky, 1.0, smoothstep(0.0, 22.0, y)); gLamp = streetLamp(vWPos.xz + vWNor.xz * 2.5, y, 1.0);
       } else if (vStyle >= 10) { // dressed stone, painted timber, zinc
-        b = pow(vCol, vec3(2.2)) * (0.80 + 0.30 * fb3(wp * 1.3)) * (0.9 + 0.2 * vn(vec2(u * 5.0, y * 0.6))); gRough = vStyle == 11 ? 0.42 : 0.8; gSky = mix(pow(skySeen(vWPos.xz + vWNor.xz * 1.8), 0.9), 1.0, smoothstep(0.0, 22.0, y)); gLamp = lampAt(vWPos.xz + vWNor.xz * 2.5, y, 1.0); b = mix(b, vec3(0.80, 0.83, 0.87), uSnow * smoothstep(0.5, 0.9, vWNor.y));
+        b = pow(vCol, vec3(2.2)) * (0.80 + 0.30 * fb3(wp * 1.3)) * (0.9 + 0.2 * vn(vec2(u * 5.0, y * 0.6))); gRough = vStyle == 11 ? 0.42 : 0.8; gSky = mix(pow(skySeen(vWPos.xz + vWNor.xz * 1.8), 0.9), 1.0, smoothstep(0.0, 22.0, y)); gLamp = streetLamp(vWPos.xz + vWNor.xz * 2.5, y, 1.0); b = mix(b, vec3(0.80, 0.83, 0.87), uSnow * smoothstep(0.5, 0.9, vWNor.y));
       } else if (vStyle >= 7) { // roofs
         float slope = smoothstep(0.985, 0.94, vWNor.y), run = y / max(0.25, la); 
         if (slope > 0.5) { // tile or slate, weathered in patches
@@ -207,12 +209,12 @@ export function buildingMaterial() {
           float seen = skySeen(vWPos.xz + vWNor.xz * 5.0); float roofline = mix(0.85, 0.02, seen) - y * 0.022; float clearS = smoothstep(roofline - 0.05, roofline + 0.12, Rf.y);
           vec3 refl = textureLod(uSkyCube, vec3(Rf.x, abs(Rf.y), Rf.z), 1.0).rgb * mix(0.20, 1.0, clearS);
           float curtain = smoothstep(0.30, 0.36, a.x / hw.x + (h21(cell + 8.0) - 0.5) * 0.5) * step(0.35, h21(cell + 6.0)); vec3 room = mix(vec3(0.018, 0.017, 0.016), vec3(0.13, 0.125, 0.115), curtain * 0.7);
-          float litw = step(1.0 - uLit, h21(cell * 1.31 + floor(vWPos.xz * 0.045) * 5.0 + floor(vCol.gb * 255.0 + 0.5) * 0.11)); vec3 warm = mix(vec3(1.0, 0.74, 0.46), vec3(1.0, 0.88, 0.72), h21(cell + 2.2));
-          vec3 lamp = warm * litw * (0.020 + 0.05 * h21(cell + 12.0)) * mix(1.0, 0.55, curtain) * (0.75 + 0.5 * smoothstep(-hw.y, hw.y, q.y));
+          float litw = step(1.0 - uLit * 0.62, h21(cell * 1.31 + floor(vWPos.xz * 0.045) * 5.0 + floor(vCol.gb * 255.0 + 0.5) * 0.11)); vec3 warm = mix(vec3(1.0, 0.66, 0.36), vec3(1.0, 0.80, 0.56), h21(cell + 2.2));
+          vec3 lamp = warm * litw * (0.007 + 0.016 * h21(cell + 12.0)) * mix(1.0, 0.55, curtain) * (0.75 + 0.5 * smoothstep(-hw.y, hw.y, q.y));
           b = mix(b, room * (1.0 - F), g); gEmit = (refl * F + lamp) * g; gRough = mix(gRough, 0.16, g); gBump *= 1.0 - open; gSpec = 1.0 - g;
         }
         float seenW = skySeen(vWPos.xz + vWNor.xz * 1.8), rise = smoothstep(0.0, 22.0, y); gSky = mix(pow(seenW, 0.9) * 0.94, 1.0, rise);
-        gLamp = lampAt(vWPos.xz + vWNor.xz * 2.5, y, 1.0); gRough = mix(gRough, gRough * 0.72, uWet * 0.5); b *= 1.0 - 0.16 * uWet;
+        gLamp = streetLamp(vWPos.xz + vWNor.xz * 2.5, y, 1.0); gRough = mix(gRough, gRough * 0.72, uWet * 0.5); b *= 1.0 - 0.16 * uWet;
       }
       diffuseColor.rgb = b;`,
   }, 'ride-buildings');

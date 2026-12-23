@@ -43,7 +43,7 @@ export interface RoutingGraph {
   canyonEdges: number;
 }
 
-function metersBetween(a: LonLat, b: LonLat): number {
+export function metersBetween(a: LonLat, b: LonLat): number {
   const mLat = ((a.lat + b.lat) / 2) * DEG;
   const dx = (b.lon - a.lon) * MPER_DEG_LAT * Math.cos(mLat);
   const dy = (b.lat - a.lat) * MPER_DEG_LAT;
@@ -114,10 +114,23 @@ export function buildGraph(roads: FeatureCollection, canyonByWay?: CanyonByWay):
 
   while (adj.length < lons.length) adj.push([]);
 
+  return {
+    nodeLon: Float64Array.from(lons),
+    nodeLat: Float64Array.from(lats),
+    nodeCount: lons.length,
+    adj,
+    edgeCount,
+    canyonEdges,
+    ...labelComponents(adj),
+  };
+}
+
+/** Which piece of the network each node belongs to, and which piece is the largest. */
+export function labelComponents(adj: Edge[][]): Pick<RoutingGraph, 'component' | 'mainComponent'> {
   // Label connected components. The network is one giant component (~98% of nodes)
   // plus ~130 tiny detached islands (parking aisles, service stubs, severed
   // cycleways). Tracking them lets us snap route clicks to the routable backbone.
-  const n = lons.length;
+  const n = adj.length;
   const component = new Int32Array(n).fill(-1);
   let nComp = 0;
   let mainComponent = 0;
@@ -145,17 +158,7 @@ export function buildGraph(roads: FeatureCollection, canyonByWay?: CanyonByWay):
     }
     nComp++;
   }
-
-  return {
-    nodeLon: Float64Array.from(lons),
-    nodeLat: Float64Array.from(lats),
-    nodeCount: n,
-    adj,
-    edgeCount,
-    component,
-    mainComponent,
-    canyonEdges,
-  };
+  return { component, mainComponent };
 }
 
 /** Nearest graph node to a lon/lat (linear scan; fine for occasional clicks). */
