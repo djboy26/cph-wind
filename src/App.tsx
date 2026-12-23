@@ -1033,6 +1033,7 @@ function MapApp() {
         loading={windLoading && !windResult}
         routingActive={routing}
         onPlanRoute={toggleRouting}
+        rideHref={start && end ? `/ride.html#s=${start.lat.toFixed(5)},${start.lon.toFixed(5)}&e=${end.lat.toFixed(5)},${end.lon.toFixed(5)}` : "/ride.html"}
         onAbout={openAbout}
         isMobile={isMobile}
       />}

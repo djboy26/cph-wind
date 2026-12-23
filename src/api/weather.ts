@@ -21,6 +21,8 @@ export interface Conditions {
   precipMm?: number;
   /** Probability of precipitation next hour, % (absent in the compact product). */
   precipProbPct?: number;
+  /** Cloud cover, % of the sky (Ride mode draws it). */
+  cloudPct?: number;
   /** MET symbol code for the next hour, e.g. "rain", "cloudy", "clearsky_day". */
   symbolCode?: string;
 }
@@ -64,6 +66,7 @@ function parseConditions(ts: MetNoTimestep): Conditions {
   return {
     tempC: inst.air_temperature,
     humidityPct: inst.relative_humidity,
+    cloudPct: inst.cloud_area_fraction,
     precipMm: next?.details?.precipitation_amount,
     precipProbPct: next?.details?.probability_of_precipitation,
     symbolCode: next?.summary?.symbol_code,

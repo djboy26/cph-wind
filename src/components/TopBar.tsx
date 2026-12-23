@@ -17,6 +17,8 @@ interface Props {
   loading: boolean;
   routingActive: boolean;
   onPlanRoute: () => void;
+  /** The 3D ride (ride.html), with the planned route when there is one. */
+  rideHref: string;
   onAbout: () => void;
   isMobile: boolean;
 }
@@ -38,7 +40,7 @@ function WindDial({ deg, size = 30 }: { deg: number; size?: number }) {
   );
 }
 
-function TopBar({ wind, tempC, timestamp, loading, routingActive, onPlanRoute, onAbout, isMobile }: Props) {
+function TopBar({ wind, tempC, timestamp, loading, routingActive, onPlanRoute, rideHref, onAbout, isMobile }: Props) {
   const deg = wind?.directionDeg ?? 0;
   const timestampLabel = timestamp
     ? new Date(timestamp).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
@@ -116,6 +118,15 @@ function TopBar({ wind, tempC, timestamp, loading, routingActive, onPlanRoute, o
 
       <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 8 : 14 }}>
         {!isMobile && windBlock}
+
+        <a
+          className="lift"
+          href={rideHref}
+          aria-label="Ride in 3D"
+          style={{ display: "flex", alignItems: "center", whiteSpace: "nowrap", textDecoration: "none", fontFamily: FONT, fontWeight: 700, fontSize: isMobile ? 13 : 13.5, padding: isMobile ? "8px 11px" : "8px 15px", borderRadius: 999, border: `1px solid ${COLORS.line}`, color: COLORS.text }}
+        >
+          {isMobile ? "3D" : "Ride in 3D"}
+        </a>
 
         {/* Primary call-to-action: filled accent so a new user can't miss where to start. */}
         <button

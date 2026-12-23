@@ -34,3 +34,7 @@ dist-ssr
 # Screenshot harness (scripts/shots.mjs): report.md per run is committed, the pictures stay local
 docs/renders/**/*.png
 docs/renders/**/*.txt
+
+# OSM extract the 3D ride is built from (scripts/ride/extract.py)
+data/raw/ride/
+__pycache__/

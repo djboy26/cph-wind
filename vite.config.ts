@@ -4,6 +4,9 @@ import react from '@vitejs/plugin-react'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // Two pages: the map (index.html) and the 3D ride (ride.html), so three.js never loads with the map.
+  build: { rollupOptions: { input: { main: 'index.html', ride: 'ride.html' } } },
+  worker: { format: 'es' },
   server: {
     // Local-dev stand-in for the production /api/wind serverless function: forward
     // to MET Norway with the required User-Agent so dev behaves like prod.
