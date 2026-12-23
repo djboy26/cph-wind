@@ -9,14 +9,15 @@ yes | sdkmanager --licenses >/dev/null 2>&1; sdkmanager --install "$IMG" emulato
 echo no | avdmanager create avd -f -n t -k "$IMG" -d pixel_7 >/dev/null || exit 1
 emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 -cores 4 > "$OUT/emulator.txt" 2>&1 &
 sleep 5; pgrep -f "avd t" >/dev/null || { cat "$OUT/emulator.txt"; exit 1; }
+adb() { timeout 60 "$ANDROID_HOME/platform-tools/adb" "$@"; }   # a busy emulator sometimes never answers
 timeout 300 adb wait-for-device; for _ in $(seq 100); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
 adb shell settings put global hide_error_dialogs 1; adb shell settings put global window_animation_scale 0; adb shell settings put system screen_off_timeout 1800000; adb shell svc power stayon true; adb shell dumpsys package com.google.android.webview | grep -m1 versionName
-adb install -r "$APK" || exit 1; adb logcat -c
+timeout 200 "$ANDROID_HOME/platform-tools/adb" install -r "$APK" || exit 1; adb logcat -c
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "$1 $(stat -c %s "$OUT/$1.png")"; }
 view() { adb shell "am start -a android.intent.action.VIEW -d '$1' $APP" >/dev/null; }
 said() { adb logcat -d | grep -c "$1"; }
 adb shell am start -W -n "$APP/io.github.djboy26.medvind.MainActivity"; sleep 3; shot 1-starting; sleep 75; shot 2-first-screen
-ask() { adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof $APP | tr -d "\r")" >/dev/null && timeout 90 node scripts/apps/ask.mjs | tee "$OUT/$1.json"; }
+ask() { adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof $APP | tr -d "\r")" >/dev/null && timeout 90 node scripts/apps/ask.mjs > "$OUT/$1.json" 2>&1; cat "$OUT/$1.json"; }
 ask drawing
 view "$TRIP"; sleep 60; shot 3-ways
 view "$TRIP&play=1"; sleep 60; shot 4-ride; sleep 15; shot 5-ride-later
