@@ -23,17 +23,10 @@ adb shell am start -W -n "$APP/io.github.djboy26.medvind.MainActivity"; sleep 3;
 view "$TRIP"; sleep 60; shot 3-ways
 view "$TRIP&play=1"; sleep 60; shot 4-ride; sleep 15; shot 5-ride-later
 adb shell input keyevent BACK; sleep 6; shot 6-back-from-ride
-# "Ride along": the phone asks for the position first
-adb emu geo fix 12.53815 55.70012 >/dev/null; port; node scripts/apps/ask.mjs press "Ride along|Kør med"; sleep 6; shot 7-asks-for-position
-adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml "$OUT/ui.xml" >/dev/null 2>&1
-P=$(python3 - "$OUT/ui.xml" <<'P'
-import re, sys
-for n in re.findall(r"<node [^>]*>", open(sys.argv[1], encoding="utf8").read()):
-    b = list(map(int, re.findall(r"\d+", re.search(r'bounds="([^"]*)"', n)[1])))
-    if re.search(r'text="While using the app"', n): print((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); break
-P
-); echo "position asked at: $P"; [ -n "$P" ] && adb shell input tap $P
-for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do adb emu geo fix "$(python3 -c "print(12.53815+$i*.0004)")" "$(python3 -c "print(55.70012-$i*.00021)")" >/dev/null; sleep 3; done; shot 8-ride-along
+# "Ride along". The permission is given beforehand: Android's own question is too slow for a simulated phone.
+for p in FINE COARSE; do adb shell pm grant $APP android.permission.ACCESS_${p}_LOCATION; done
+adb emu geo fix 12.53815 55.70012 >/dev/null; port; node scripts/apps/ask.mjs press "Ride along|Kør med"
+for i in 0 0 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19; do adb emu geo fix "$(python3 -c "print(12.53815+$i*.0004)")" "$(python3 -c "print(55.70012-$i*.00021)")" >/dev/null; sleep 3; done; shot 7-ride-along
 adb shell input keyevent BACK; sleep 5; ask drawing
 adb logcat -d > "$OUT/log.txt"; adb logcat -d | grep -E "Capacitor/Console|chromium.*(ERROR|CONSOLE)|FATAL|AndroidRuntime" | grep -v "GPU stall\|Cronet\|cronet" | tail -n 40
 adb shell pidof $APP >/dev/null || { echo "The app is not running any more"; exit 1; }
