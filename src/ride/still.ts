@@ -13,6 +13,12 @@ const halton = (i: number, b: number) => { let f = 1, r = 0; for (let k = i; k >
 export class StillPicture {
   /** Passes averaged so far; 0 when the average is stale. */
   n = 0;
+  /** White balance: how the eye and any camera take the edge off low yellow light. */
+  readonly white = new THREE.Vector3(1, 1, 1);
+  /** Contrast around middle grey. */
+  readonly punch = { value: 1 };
+  /** Exposure, so middle grey is known. */
+  private readonly gain = { value: 1 };
   readonly passes: number; private readonly samples: number;
   private live: THREE.WebGLRenderTarget | null = null; private one: THREE.WebGLRenderTarget | null = null; private sum: THREE.WebGLRenderTarget | null = null;
   private readonly scene = new THREE.Scene(); private readonly cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -25,8 +31,8 @@ export class StillPicture {
     // Averaged after a gentle squeeze, so one bright window does not outvote its neighbours.
     this.add = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, a: { value: 1 }, e: { value: 1 } }, vertexShader, depthTest: false, depthWrite: false, transparent: true, toneMapped: false,
       fragmentShader: 'uniform sampler2D t; uniform float a, e; varying vec2 vU; void main() { vec3 c = min(texture2D(t, vU).rgb * e, vec3(60.0)); gl_FragColor = vec4(c / (1.0 + max(c.r, max(c.g, c.b))), a); }' });
-    this.put = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: null }, e: { value: 0 } }, vertexShader, depthFunc: THREE.AlwaysDepth,
-      fragmentShader: `uniform sampler2D t; uniform highp sampler2D d; uniform float e; varying vec2 vU; void main() { vec3 c = texture2D(t, vU).rgb; if (e > 0.0) c = c / max(1.0 - max(c.r, max(c.g, c.b)), 0.01) / e; gl_FragColor = vec4(c, 1.0); gl_FragDepth = texture2D(d, vU).r;
+    this.put = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: null }, e: { value: 0 }, w: { value: this.white }, p: this.punch, x: this.gain }, vertexShader, depthFunc: THREE.AlwaysDepth,
+      fragmentShader: `uniform sampler2D t; uniform highp sampler2D d; uniform float e; uniform vec3 w; uniform float p, x; varying vec2 vU; void main() { vec3 c = texture2D(t, vU).rgb; if (e > 0.0) c = c / max(1.0 - max(c.r, max(c.g, c.b)), 0.01) / e; c *= w; float l = max(dot(c, vec3(0.25, 0.6, 0.15)) * x, 1e-5); gl_FragColor = vec4(c * pow(l / 0.18, p - 1.0), 1.0); gl_FragDepth = texture2D(d, vU).r;
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
@@ -64,7 +70,7 @@ export class StillPicture {
   private full(r: THREE.WebGLRenderer, m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; const auto = r.autoClear; r.autoClear = false; r.setRenderTarget(to); r.render(this.scene, this.cam); r.setRenderTarget(null); r.autoClear = auto; }
 
   /** Puts the city on the screen with its depth, ready for what goes on top. */
-  show(r: THREE.WebGLRenderer) { const u = this.put.uniforms, fine = this.done; u.t.value = (fine ? this.sum! : this.live!).texture; u.d.value = (fine ? this.one! : this.live!).depthTexture; u.e.value = fine ? this.e0 : 0; r.clear(); this.full(r, this.put, null); }
+  show(r: THREE.WebGLRenderer) { this.gain.value = r.toneMappingExposure; const u = this.put.uniforms, fine = this.done; u.t.value = (fine ? this.sum! : this.live!).texture; u.d.value = (fine ? this.one! : this.live!).depthTexture; u.e.value = fine ? this.e0 : 0; r.clear(); this.full(r, this.put, null); }
 
   /** Starts making this class's own shaders. */
   warm(r: THREE.WebGLRenderer) { this.quad.material = this.put; return r.compileAsync(this.scene, this.cam); }

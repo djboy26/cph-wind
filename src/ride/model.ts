@@ -16,11 +16,15 @@ const blank = (v: number[]) => { const t = new THREE.DataTexture(new Uint8Array(
 const hole = {
   /** Which of the resting picture's passes is being drawn, 0 while moving: thin twigs are then drawn in dots that average out. */
   uPass: { value: 0 },
+  /** How much of a thing's own colour is kept, 0..1. */
+  uVivid: { value: 0.3 },
   uMask: { value: null as THREE.DataTexture | null }, uGrid: { value: new THREE.Vector4(0, 0, 1, 1) },
   uGround: { value: blank([120, 118, 112, 255]) }, uLand: { value: blank([255, 255, 255, 255]) }, uNear: { value: new THREE.Vector4(0, 0, 1, 1) },
   uWide: { value: blank([120, 118, 112, 255]) }, uWideLand: { value: blank([255, 255, 255, 255]) }, uWideR: { value: new THREE.Vector4(0, 0, 1, 1) },
 };
 const withHole = <M extends THREE.Material>(m: M): M => { const inner = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { inner.call(m, s, r); Object.assign(s.uniforms, hole); }; return m; };
+/** Low winter light and city air leave little colour: tile is brown grey before it is red, a lawn is grey green. */
+const CALM = 'uniform float uVivid; vec3 calm(vec3 c, float k) { float l = dot(c, vec3(0.3, 0.55, 0.15)); return mix(vec3(l), c, k); }';
 
 const TAG_VERT = 'if (texelFetch(uMask, ivec2(aTag.xy + 0.5), 0).r > 0.5) transformed = vec3(0.0);';
 
@@ -33,27 +37,27 @@ const WALL = /* glsl */`
 function buildings() {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0 });
   return withHole(patch(m, {
-    vertPars: 'attribute vec4 aCol, aTag; uniform sampler2D uMask; varying vec3 vCol; varying float vId; varying float vEave; flat varying int vStyle;',
+    vertPars: 'attribute vec4 aCol, aTag; uniform sampler2D uMask; varying vec3 vCol; flat varying float vId; varying float vEave; flat varying int vStyle;',
     vert: `vCol = aCol.rgb / 255.0; vStyle = int(aCol.a + 0.5); vId = aTag.z; vEave = aTag.w * 0.25; ${TAG_VERT}`,
-    fragPars: 'varying vec3 vCol; varying float vId; varying float vEave; flat varying int vStyle; uniform float uLit;',
+    fragPars: `varying vec3 vCol; flat varying float vId; varying float vEave; flat varying int vStyle; uniform float uLit; ${CALM}`,
     color: /* glsl */`
       vec3 b = pow(vCol, vec3(2.2)); gRough = 0.9;
       if (vStyle == ${ROOF}) {
         float slope = smoothstep(0.985, 0.94, vWNor.y), px = max(fwidth(vWPos.x), fwidth(vWPos.z)), med = 1.0 - smoothstep(0.25, 1.2, px);
-        b = mix(vec3(dot(b, vec3(0.3, 0.55, 0.15))), b, 0.86) * 0.92;
+        { float l = dot(b, vec3(0.3, 0.55, 0.15)); b = mix(vec3(mix(0.15, l, 0.55)), b, uVivid); }
         ${WALL} float course = 1.0 - smoothstep(0.08, 0.45, px); b *= 1.0 - 0.10 * slope * course * step(0.5, fract(y * 2.6)); // courses of tile
         b *= 0.80 + 0.30 * fb3(vWPos.xz * 0.20 + vId) + 0.12 * (vn(vWPos.xz * 2.2) - 0.5) * med;
         // Flat roofs carry gravel, hatches and ducts; from above that is what makes them roofs.
         vec2 q = vWPos.xz * 0.16 + vId * 1.7, c = floor(q), f = abs(fract(q) - 0.5); float kit = step(0.80, h21(c)) * step(max(f.x, f.y), 0.13 + 0.16 * h21(c + 5.0)) * (1.0 - slope); b *= 1.0 + kit * (h21(c + 9.0) > 0.5 ? 0.45 : -0.35) * med;
         b = mix(b, ${SNOW}, smoothstep(0.30, 0.8, uSnow + (fb3(vWPos.xz * 0.4) - 0.5) * 0.5) * smoothstep(0.30, 0.75, vWNor.y)); b *= 1.0 - 0.22 * uWet; gRough = mix(0.86, 0.4, uWet * 0.7); gSky = 0.98;
       } else {
-        b = mix(vec3(dot(b, vec3(0.3, 0.55, 0.15))) * vec3(1.04, 1.0, 0.94), b, 0.72) * 0.84; ${WALL}
+        { float l = dot(b, vec3(0.3, 0.55, 0.15)); b = mix(vec3(mix(0.34, l, 0.45)) * vec3(1.02, 1.0, 0.97), b, uVivid); } ${WALL}
         vec2 w = vec2(u / 2.7, y / 3.15), a = fract(w), fw = fwidth(w); float keep = 1.0 - smoothstep(0.25, 0.8, max(fw.x, fw.y)), top = step(y, vEave - 0.7) * step(0.6, y);
         float win = smoothstep(0.24 - fw.x, 0.24 + fw.x, a.x) * smoothstep(0.76 + fw.x, 0.76 - fw.x, a.x) * smoothstep(0.22 - fw.y, 0.22 + fw.y, a.y) * smoothstep(0.80 + fw.y, 0.80 - fw.y, a.y) * top; if (vStyle == 0) win = 0.0;
         float glass = mix(0.30 * top, win, keep); vec3 V = normalize(vWPos - cameraPosition), Rf = reflect(V, normalize(vWNor)); vec3 sky = textureLod(uSkyCube, vec3(Rf.x, abs(Rf.y) + 0.1, Rf.z), 3.0).rgb;
         b *= 0.86 + 0.26 * fb3(vec2(u, y) * vec2(0.4, 0.3)); b *= mix(0.74, 1.0, smoothstep(0.0, 3.5, y)); b *= 1.0 - 0.16 * uWet;
         float seen = skySeen(vWPos.xz + vWNor.xz * 3.0), rise = smoothstep(0.0, max(8.0, vEave), y); gSky = mix(pow(seen, 0.9) * 0.92, 1.0, rise * rise);
-        float on = mix(uLit, step(1.0 - uLit, h21(floor(w) + vId)), keep); vec3 lamp = mix(vec3(1.0, 0.76, 0.50), vec3(1.0, 0.88, 0.72), h21(floor(w) + vId + 3.0)) * on * 0.052;
+        float on = mix(uLit, step(1.0 - uLit, h21(floor(w) + vId)), keep); vec3 lamp = mix(vec3(1.0, 0.82, 0.62), vec3(1.0, 0.93, 0.82), h21(floor(w) + vId + 3.0)) * on * mix(0.040, 0.020, keep);
         b = mix(b, vec3(0.035, 0.04, 0.045), glass * 0.86); gEmit = glass * (sky * 0.07 * gSky + lamp); gLamp = lampAt(vWPos.xz + vWNor.xz * 2.5, y, 1.0) * vec3(0.62, 0.68, 0.80);
       }
       diffuseColor.rgb = b;`,
@@ -69,30 +73,30 @@ function depth() {
 
 function boxes() {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 });
-  return patch(m, {
-    fragPars: 'uniform float uLit;',
+  return withHole(patch(m, {
+    fragPars: `uniform float uLit; ${CALM}`,
     color: /* glsl */`
       float up = step(0.5, vWNor.y); vec2 id = floor(vWPos.xz * 0.05); float k = h21(id); ${WALL}
-      vec3 wall = k > 0.62 ? vec3(0.30, 0.165, 0.115) : k > 0.3 ? vec3(0.42, 0.37, 0.29) : vec3(0.46, 0.44, 0.40); wall *= 0.8 + 0.35 * h21(id + 3.0); vec2 w = vec2(u / 2.7, y / 3.15), fw = fwidth(w);
+      vec3 wall = k > 0.62 ? vec3(0.30, 0.165, 0.115) : k > 0.3 ? vec3(0.42, 0.37, 0.29) : vec3(0.46, 0.44, 0.40); wall *= 0.8 + 0.35 * h21(id + 3.0); wall = mix(vec3(mix(0.34, dot(wall, vec3(0.3, 0.55, 0.15)), 0.45)), wall, uVivid); vec2 w = vec2(u / 2.7, y / 3.15), fw = fwidth(w);
       float win = step(0.26, fract(w.x)) * step(fract(w.x), 0.74) * step(0.24, fract(w.y)) * step(fract(w.y), 0.8), keep = 1.0 - smoothstep(0.2, 0.7, max(fw.x, fw.y)), glass = mix(0.27, win, keep);
-      vec3 roof = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))), diffuseColor.rgb, 0.85) * (0.78 + 0.34 * fb3(vWPos.xz * 0.15));
+      vec3 roof = mix(vec3(mix(0.15, dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)), 0.55)), diffuseColor.rgb, uVivid) * (0.78 + 0.34 * fb3(vWPos.xz * 0.15));
       diffuseColor.rgb = mix(mix(wall, vec3(0.04), glass * 0.8), mix(roof, ${SNOW}, smoothstep(0.3, 0.7, uSnow)), up); gSky = mix(0.6 + 0.4 * smoothstep(0.0, 12.0, vWPos.y), 1.0, up);
-      gEmit = vec3(1.0, 0.80, 0.56) * (1.0 - up) * glass * mix(uLit, step(1.0 - uLit, h21(floor(w) + id)), keep) * 0.030;`,
-  }, 'model-boxes');
+      gEmit = vec3(1.0, 0.86, 0.68) * (1.0 - up) * glass * mix(uLit, step(1.0 - uLit, h21(floor(w) + id)), keep) * 0.030;`,
+  }, 'model-boxes'));
 }
 
 /** Streets, parks, squares and shores of the whole region on one flat sheet. Water shows through where there is no land. */
 function ground() {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, transparent: true });
   return withHole(patch(m, {
-    fragPars: 'uniform sampler2D uMask, uGround, uLand, uWide, uWideLand; uniform vec4 uGrid, uNear, uWideR;',
+    fragPars: `uniform sampler2D uMask, uGround, uLand, uWide, uWideLand; uniform vec4 uGrid, uNear, uWideR; ${CALM}`,
     color: /* glsl */`
       vec2 p = vWPos.xz, un = (p - uNear.xy) / uNear.zw, uw = (p - uWideR.xy) / uWideR.zw, tg = floor(p / 320.0) - uGrid.xy; float k = inMap(un);
       vec3 gn = texture2D(uGround, un).rgb, gw = texture2D(uWide, uw).rgb; float ln = texture2D(uLand, un).r, lw = texture2D(uWideLand, uw).r;
       if (all(greaterThanEqual(tg, vec2(0.0))) && all(lessThan(tg, uGrid.zw)) && texelFetch(uMask, ivec2(tg), 0).r > 0.5) discard;
       vec3 g = mix(gw, gn, k); float land = mix(lw, ln, k), aa = clamp(fwidth(land) * 0.75, 0.04, 0.5), px = max(fwidth(p.x), fwidth(p.y)); diffuseColor.a *= smoothstep(0.5 - aa, 0.5 + aa, land); if (diffuseColor.a < 0.01) discard;
       float lum = dot(g, vec3(0.3, 0.55, 0.15)), green = smoothstep(0.01, 0.06, g.g - g.b), road = smoothstep(0.17, 0.09, lum) * (1.0 - green), med = 1.0 - smoothstep(0.3, 1.6, px), fine = 1.0 - smoothstep(0.05, 0.3, px);
-      g *= 0.90 + 0.22 * fb3(p * 0.03) + (vn(p * 0.9) - 0.5) * 0.16 * med + (vn(p * 6.0) - 0.5) * 0.16 * fine; g = mix(g, g * mix(vec3(1.18, 1.06, 0.80), vec3(0.86, 0.95, 0.82), fb3(p * 0.11)), green * 0.7);
+      g *= 0.90 + 0.22 * fb3(p * 0.03) + (vn(p * 0.9) - 0.5) * 0.16 * med + (vn(p * 6.0) - 0.5) * 0.16 * fine; g = mix(g, g * mix(vec3(1.18, 1.06, 0.80), vec3(0.86, 0.95, 0.82), fb3(p * 0.11)), green * 0.7); g = calm(g, mix(uVivid, 0.25 + 0.6 * uVivid, green));
       g *= mix(0.62, 1.0, smoothstep(0.5, 0.86, land)); // the quay edge
       g *= mix(1.0, 0.66, uWet * (0.5 + 0.5 * road)); gRough = mix(0.95, 0.5, uWet * road);
       float s = smoothstep(0.75 - uSnow * 0.75, 1.0 - uSnow * 0.5, fb3(p * 0.35) + 0.18 - 0.42 * road) * step(0.001, uSnow); g = mix(g, ${SNOW}, s * 0.93);
@@ -230,6 +234,7 @@ export class CityModel {
 
   /** Tells the twigs which pass of the resting picture is being drawn. */
   pass(n: number) { hole.uPass.value = n; }
+  vivid(k: number) { hole.uVivid.value = k; this.o.changed(); }
   /** Opens or closes the hole a street-level tile needs. */
   cut(i: number, j: number, open: boolean) {
     const t = hole.uMask.value; if (!t) return; const [i0, j0, nx, nz] = this.meta!.grid, a = i - i0, b = j - j0; if (a < 0 || b < 0 || a >= nx || b >= nz) return;

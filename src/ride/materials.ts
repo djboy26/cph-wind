@@ -27,7 +27,7 @@ export const shared = {
   uSurf: { value: SURFACES.map(() => new THREE.Color()) },
   /** 1 / (how far the eye has opened up in a dark street): keeps overlay colours fixed. */
   uUnadapt: { value: 1 },
-  uCasing: { value: new THREE.Color() }, uCase: { value: 1 }, uArrowA: { value: 1 },
+  uCasing: { value: new THREE.Color() }, uCase: { value: 1 }, uArrowA: { value: 1 }, /** How much colour the street-level city keeps. */ uCalm: { value: 1 },
   uBands: { value: Array.from({ length: 6 }, () => new THREE.Color()) },
 };
 
@@ -91,8 +91,8 @@ export function patch(m: THREE.MeshStandardMaterial, p: Patch, key: string) {
         #endif
         vWPos = (modelMatrix * wp).xyz; vWNor = normalize(mat3(modelMatrix) * wn);`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${COMMON_FRAG}\n${p.fragPars ?? ''}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${p.color ?? ''}`)
+      .replace('#include <common>', `#include <common>\n${COMMON_FRAG}\nuniform float uCalm;\n${p.fragPars ?? ''}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${p.color ?? ''}\n${key.startsWith('model') ? '' : 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))), diffuseColor.rgb, uCalm);'}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (gRough >= 0.0) roughnessFactor = gRough;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + (viewMatrix * vec4(gBump, 0.0)).xyz);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gEmit + diffuseColor.rgb * (gLamp + beamAt(vWPos, vWNor)) * 0.3183;')
@@ -298,21 +298,29 @@ export function waterMaterial() {
  * the map's own (public/arrow.svg), drawn as a distance field so its edge is clean at any size, with
  * a thin casing that keeps it legible on roofs, grass and asphalt alike.
  */
-export function arrowMaterial(uniforms: Record<string, THREE.IUniform>) {
+const BOLD = /* glsl */`
+        float d = min(min(seg(p, vec2(0.0, 0.5), vec2(0.235, 0.17)), seg(p, vec2(0.235, 0.17), vec2(0.066, 0.17))), min(seg(p, vec2(0.066, 0.17), vec2(0.066, -0.5)), seg(p, vec2(0.066, -0.5), vec2(0.0, -0.5))));
+        bool head = p.y > 0.17 && p.y < 0.5 && p.x < 0.235 * (0.5 - p.y) / 0.33, stem = p.y <= 0.17 && p.y > -0.5 && p.x < 0.066; if (head || stem) d = -d;
+        float w = fwidth(d) * 0.75 + 1e-5, body = smoothstep(w, -w, d), edge = uCase * smoothstep(0.022 + w, 0.022 - w, d) * 0.6, tail = smoothstep(-0.52, -0.12, p.y);
+`;
+/** Like the arrows of a weather chart: a hairline with an open head, never thinner than a pixel and a half. */
+const FINE = /* glsl */`
+        float px = fwidth(vP.y), half_ = max(0.021, px * 0.75), d = min(seg(p, vec2(0.0, 0.46), vec2(0.0, -0.5)), seg(p, vec2(0.0, 0.46), vec2(0.15, 0.25))) - half_;
+        float w = px * 0.6 + 1e-5, body = smoothstep(w, -w, d), edge = uCase * smoothstep(px * 1.4 + w, px * 1.4 - w, d) * 0.5, tail = smoothstep(-0.52, -0.05, p.y);
+`;
+export function arrowMaterial(uniforms: Record<string, THREE.IUniform>, fine = false) {
   return new THREE.ShaderMaterial({
     uniforms: { ...shared, ...uniforms }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: /* glsl */`
       attribute vec3 aAt; attribute vec3 aLook; uniform float uSize, uLift, uCycle; uniform vec3 uFade; uniform vec4 uAlong; uniform vec2 uBand; uniform vec3 uBands[6]; varying vec3 vC; varying float vA; varying vec2 vP;
       void main() { float c = cos(aAt.z), s = sin(aAt.z); vec2 p = position.xz * uSize, q = vec2(p.x * c - p.y * s, p.x * s + p.y * c); vec3 w = vec3(aAt.x + q.x, uLift, aAt.y + q.y);
         vC = uBands[int(aLook.x + 0.5)]; float wave = sin(6.2831853 * (aLook.z - uCycle)), d = distance(aAt.xy, cameraPosition.xz);
-        vA = (0.55 + 0.45 * aLook.y) * (0.84 + 0.16 * wave) * smoothstep(uFade.y, uFade.x, d) * uFade.z * smoothstep(4.0, 11.0, d); vec2 e = uAlong.zw - uAlong.xy, g = aAt.xy - uAlong.xy; vA *= smoothstep(uBand.y, uBand.x, length(g - e * clamp(dot(g, e) / max(dot(e, e), 1.0), 0.0, 1.0))); vC *= 1.0 + 0.16 * wave; vP = vec2(position.x, -position.z); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
+        vA = (0.55 + 0.45 * aLook.y) * ${fine ? '(0.5 + 0.1 * aLook.x) *' : ''} (0.84 + 0.16 * wave) * smoothstep(uFade.y, uFade.x, d) * uFade.z * smoothstep(4.0, 11.0, d); vec2 e = uAlong.zw - uAlong.xy, g = aAt.xy - uAlong.xy; vA *= smoothstep(uBand.y, uBand.x, length(g - e * clamp(dot(g, e) / max(dot(e, e), 1.0), 0.0, 1.0))); vC *= 1.0 + 0.16 * wave; vP = vec2(position.x, -position.z); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
     fragmentShader: /* glsl */`varying vec3 vC; varying float vA; varying vec2 vP; uniform vec3 uCasing; uniform float uCase, uUnadapt, uArrowA;
       float seg(vec2 p, vec2 a, vec2 b) { vec2 e = b - a, w = p - a; return length(w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0)); }
       void main() {
         vec2 p = vec2(abs(vP.x), vP.y); // symmetric about its axis
-        float d = min(min(seg(p, vec2(0.0, 0.5), vec2(0.235, 0.17)), seg(p, vec2(0.235, 0.17), vec2(0.066, 0.17))), min(seg(p, vec2(0.066, 0.17), vec2(0.066, -0.5)), seg(p, vec2(0.066, -0.5), vec2(0.0, -0.5))));
-        bool head = p.y > 0.17 && p.y < 0.5 && p.x < 0.235 * (0.5 - p.y) / 0.33, stem = p.y <= 0.17 && p.y > -0.5 && p.x < 0.066; if (head || stem) d = -d;
-        float w = fwidth(d) * 0.75 + 1e-5, body = smoothstep(w, -w, d), edge = uCase * smoothstep(0.022 + w, 0.022 - w, d) * 0.6, tail = smoothstep(-0.52, -0.12, p.y);
+${fine ? FINE : BOLD}
         float a = max(body, edge) * vA * tail * uArrowA; if (a < 0.01) discard; gl_FragColor = vec4(mix(uCasing, vC, body) * uUnadapt, a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

@@ -99,6 +99,8 @@ export class RideEngine {
   protected windLoaded = false; protected ambient: Wind = { speedMs: 5, directionDeg: 250 };
   protected field: WindField | null = null;
   protected readonly arrowGeo = arrowGeometry();
+  /** Arrows as hairlines, not as shapes. */
+  protected fine = false;
   protected readonly arrows = new Map<string, { mesh: THREE.Mesh; u: Record<string, THREE.IUniform> }>();
   protected latticeAt = { pitch: 0, x: 1e9, z: 1e9 }; protected rideLatticeAt = { x: 1e9, z: 1e9 };
   protected readonly streaks: Streaks;
@@ -353,7 +355,7 @@ export class RideEngine {
       let a = this.arrows.get(m.id);
       if (!a) {
         const u = { uSize: { value: 1 }, uLift: { value: 0.5 }, uCycle: { value: 0 }, uFade: { value: new THREE.Vector3(1e6, 2e6, 1) }, uAlong: { value: new THREE.Vector4() }, uBand: { value: new THREE.Vector2(1e6, 2e6) } };
-        const mesh = new THREE.Mesh(this.arrowGeo.clone(), arrowMaterial(u)); mesh.frustumCulled = false; mesh.renderOrder = 4;
+        const mesh = new THREE.Mesh(this.arrowGeo.clone(), arrowMaterial(u, this.fine)); mesh.frustumCulled = false; mesh.renderOrder = 4;
         a = { mesh, u }; this.arrows.set(m.id, a); this.scene.add(mesh);
       }
       const n = m.data.length / ARROW_STRIDE, g = this.arrowGeo.clone() as THREE.InstancedBufferGeometry, ib = new THREE.InstancedInterleavedBuffer(m.data, ARROW_STRIDE);

@@ -20,7 +20,7 @@ for (const phone of [false, true]) {
   await page.locator(".acts button", { hasText: "Se turen" }).click(); await page.waitForSelector(".dash", { timeout: 20000 }); await page.waitForTimeout(5000); const s0 = await page.evaluate(() => window.__ride.probe().dist); await page.waitForTimeout(1500); const s1 = await page.evaluate(() => window.__ride.probe().dist); ok("the ride moves", s1 > s0 + 5, `${s0.toFixed(0)} to ${s1.toFixed(0)} m`);
   await page.locator(".ctl button").first().click(); await page.waitForTimeout(2500); const p0 = await page.evaluate(() => window.__ride.probe().dist); await page.waitForTimeout(800); ok("pause holds it", (await page.evaluate(() => window.__ride.probe().dist)) - p0 < 0.6); ok("street tiles are there", (await page.evaluate(() => window.__ride.probe().shown)) > 3);
   await page.locator(".ctl button", { hasText: "Afslut" }).click(); await page.waitForTimeout(3500); ok("ending comes back to the map", await page.isVisible(".acts")); ok("street tiles are given back", (await page.evaluate(() => window.__ride.probe().shown)) === 0, await page.evaluate(() => window.__ride.probe().shown));
-  if (!phone) { await page.click(".more button"); ok("English", /Leave now/.test(await page.innerText(".when b"))); }
+  if (!phone) { await page.click(".more button[lang]"); ok("English", /Leave now/.test(await page.innerText(".when b"))); }
   await page.goto(base); await page.reload(); await page.waitForSelector(".ideas button"); ok("the trip is remembered", /Seneste|Recent/.test(await page.innerText(".ideas h2")), await page.innerText(".ideas button"));
   ok("no errors", errs.length === 0, errs.slice(0, 3).join(" | ")); await ctx.close();
 }

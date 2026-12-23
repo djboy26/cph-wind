@@ -9,7 +9,7 @@ import { parkedBike, plainBike } from './bike';
 import type { TileMesh } from './cityMesh';
 import { RideEngine } from './engine';
 import { TILE_M } from './geo';
-import { lightAt, type Weather } from './atmosphere';
+import { beforeTone, lightAt, type Weather } from './atmosphere';
 import { plain, shared } from './materials';
 import { CityModel } from './model';
 import type { ModelMeta } from './modelMesh';
@@ -41,7 +41,7 @@ export class AppEngine extends RideEngine {
 
   constructor(host: HTMLElement, opts: { quality: 'high' | 'low'; reducedMotion: boolean }) {
     super(host, { ...opts, later: true });
-    this.low = opts.quality === 'low'; this.picture = new StillPicture(this.low ? 12 : 24, 4);
+    this.fine = true; this.wide = 1.45; shared.uCalm.value = 0.42; this.low = opts.quality === 'low'; this.picture = new StillPicture(this.low ? 12 : 24, 4);
     this.sun.shadow.mapSize.setScalar(this.low ? 1024 : 2048); this.sun.shadow.radius = 1.2; this.renderer.shadowMap.autoUpdate = false; this.sun.layers.enableAll();
     this.camera.layers.enableAll(); this.restPixel = Math.min(devicePixelRatio, 2.25); this.maxPixel = Math.min(devicePixelRatio, this.low ? 2 : 1.75); this.motion = this.pixel = Math.min(this.maxPixel, 1.5); this.renderer.setPixelRatio(this.pixel);
     this.model = new CityModel({ small: this.low, season: this.season, kit: this.kit, changed: () => { this.stale(); this.onReady(this.ready); }, onMeta: (m) => this.meet(m), onSky: (s) => { this.skyPix = { ...s, n: 1 }; } });
@@ -84,7 +84,7 @@ export class AppEngine extends RideEngine {
   private want(): Map<string, number> {
     const out = new Map<string, number>(), add = (x: number, z: number, R: number, near: number) => { for (let i = Math.floor((x - R) / TILE_M); i <= Math.floor((x + R) / TILE_M); i++) for (let j = Math.floor((z - R) / TILE_M); j <= Math.floor((z + R) / TILE_M); j++) { const k = `${i}_${j}`; if (this.have.has(k)) { const d = near + Math.hypot((i + 0.5) * TILE_M - x, (j + 0.5) * TILE_M - z); out.set(k, Math.min(out.get(k) ?? 1e9, d)); } } };
     if (this.track && (this.mode === 'ride' || this.armed)) { const t = this.track, ahead = this.low ? 520 : 760; for (let d = -120; d <= ahead; d += 60) if (this.dist + d >= 0 && this.dist + d <= t.lengthM) { const p = pointAt(t, this.dist + d); add(p.x, p.z, this.low ? 130 : 210, Math.max(0, d)); } }
-    else if (this.mode === 'overview') { const c = this.camera.position, g = this.controls.target, D = c.distanceTo(g); if (D < 620 && !this.fly) add(g.x, g.z, this.low ? 180 : 300, 0); }
+    else if (this.eyeLevel && this.mode === 'overview') { const c = this.camera.position, g = this.controls.target, D = c.distanceTo(g); if (D < 620 && !this.fly) add(g.x, g.z, this.low ? 180 : 300, 0); }
     return out;
   }
 
@@ -104,7 +104,7 @@ export class AppEngine extends RideEngine {
   }
   /** The part of the way that runs through a tile, in the tile's own metres: only walls beside it get modelled windows, the rest have theirs drawn. */
   private passing(t: Tile): { rich: boolean; way?: Float32Array } {
-    const r = this.track; if (!r || this.low || !(this.mode === 'ride' || this.armed)) return { rich: false }; const x = (t.i + 0.5) * TILE_M, z = (t.j + 0.5) * TILE_M, out: number[] = [];
+    const r = this.track; if (!r || this.low || !this.eyeLevel || !(this.mode === 'ride' || this.armed)) return { rich: false }; const x = (t.i + 0.5) * TILE_M, z = (t.j + 0.5) * TILE_M, out: number[] = [];
     for (let d = 0; d < r.lengthM; d += 9) { const p = pointAt(r, d); if (Math.abs(p.x - x) < 205 && Math.abs(p.z - z) < 205) out.push(p.x - x, p.z - z); } return out.length ? { rich: true, way: Float32Array.from(out) } : { rich: false };
   }
 
@@ -187,10 +187,12 @@ export class AppEngine extends RideEngine {
 
   override seek(d: number) { const jump = Math.abs(d - this.dist) > 40; super.seek(d); if (jump) { this.lane = null; this.aside = 0; this.stream(); this.laneFor(); } }
   private rise = 0;
+  /** Down in the street with the rider, as in the film. The app itself follows from above the roofs. */
+  eyeLevel = false; flight = { rise: 1, tilt: 0.6, far: 430 };
   /** On the street in the preview; a bird's height above the rider when navigating, and higher still where the street detail ends. */
   protected override chase(dt: number) {
-    super.chase(dt); const g = this.bike.group.position, known = this.have.has(`${Math.floor(g.x / TILE_M)}_${Math.floor(g.z / TILE_M)}`), want = !known ? 1 : this.live ? 0.62 : 0; this.rise += (want - this.rise) * Math.min(1, dt * 0.9); const k = this.rise; this.aloft = Math.min(1, k * 1.8); this.reach = 1 + k * 5; if (k < 0.004) return;
-    const D = Math.exp(THREE.MathUtils.lerp(Math.log(7.6), Math.log(320), k)) * this.orbit.zoom, el = THREE.MathUtils.lerp(0.235, 0.92, Math.min(1, k * 1.5)) + this.orbit.pitch * 0.5, yaw = this.chaseYaw + this.orbit.yaw, f = 6 + D * 0.24 * k;
+    super.chase(dt); const g = this.bike.group.position, known = this.have.has(`${Math.floor(g.x / TILE_M)}_${Math.floor(g.z / TILE_M)}`), want = this.eyeLevel ? (!known ? 1 : this.live ? 0.62 : 0) : this.flight.rise; this.rise += (want - this.rise) * Math.min(1, dt * 0.9); const k = this.rise; this.aloft = Math.min(1, k * 1.8); this.reach = 1 + k * 5; if (k < 0.004) return;
+    const D = Math.exp(THREE.MathUtils.lerp(Math.log(7.6), Math.log(this.eyeLevel ? 320 : this.flight.far), k)) * this.orbit.zoom, el = (this.eyeLevel ? THREE.MathUtils.lerp(0.235, 0.92, Math.min(1, k * 1.5)) : this.flight.tilt) + this.orbit.pitch * 0.5, yaw = this.chaseYaw + this.orbit.yaw, f = 6 + D * 0.24 * k;
     this.aim.set(g.x + Math.cos(this.chaseYaw) * f, 1.55 * (1 - k), g.z - Math.sin(this.chaseYaw) * f); this.camP.set(this.aim.x - Math.cos(yaw) * Math.cos(el) * D, 1.3 + Math.sin(el) * D, this.aim.z + Math.sin(yaw) * Math.cos(el) * D);
   }
 
@@ -246,13 +248,16 @@ export class AppEngine extends RideEngine {
     if (!this.lit) { this.weather = w; this.light = lightAt(w); return; }
     super.setWeather(w); this.sunny = this.sun.castShadow; this.sun.castShadow = true; // switching shadows off would mean a second set of shaders
     this.eyeWide = this.light!.isDark ? 1.15 : 1.5; this.eyeShade = 1.55; this.eyeDark = 0.7; if (this.light!.lamps > 0.02) this.model.lamps();
+    { const l = this.light!, c = l.color, m = Math.max(1e-6, c.r * 0.25 + c.g * 0.6 + c.b * 0.15), k = l.isDark ? 0 : 0.42, f = (v: number) => Math.pow(m / Math.max(1e-6, v), k); this.picture.white.set(f(c.r), f(c.g), f(c.b)); this.picture.punch.value = l.isDark ? 1 : l.strength > 0.5 ? 1.1 : 1.22; } // a grey day needs a little help, as in any photograph
+    // Arrows are white, or ink on snow: blue and red are kept for what the wind does to the rider.
+    { const ink = this.light!.snow > 0.3 && !this.light!.isDark; for (const b of shared.uBands.value) beforeTone(ink ? '#17242f' : '#ffffff', this.light!.exposure, b); beforeTone(ink ? '#ffffff' : '#0d1a26', this.light!.exposure, shared.uCasing.value); shared.uCase.value = 1; }
     if (this.lines.length) { const l = this.lines; this.lines = []; this.setRoutes(l, this.on); } this.routeEdge.value = 1; this.stale();
   }
 
   protected override updateLattice() {
     if (!this.windLoaded) return;
     if (this.mode === 'ride') {
-      const g = this.focus(), pitch = this.rise < 0.25 ? 4.5 : this.rise < 0.8 ? 11 : 26, R = this.rise < 0.25 ? 300 : this.rise < 0.8 ? 520 : 1300;
+      const g = this.focus(), pitch = !this.eyeLevel ? 19 : this.rise < 0.25 ? 4.5 : this.rise < 0.8 ? 11 : 26, R = !this.eyeLevel ? 1300 : this.rise < 0.25 ? 300 : this.rise < 0.8 ? 520 : 1300;
       if (pitch !== this.ridePitch || Math.hypot(g.x - this.rideLatticeAt.x, g.z - this.rideLatticeAt.z) > R * 0.36) { this.ridePitch = pitch; this.rideLatticeAt = { x: g.x, z: g.z }; this.send({ type: 'lattice', id: 'ride', pitch, box: [g.x - R, g.z - R, g.x + R, g.z + R] }); }
       return;
     }
@@ -303,7 +308,7 @@ export class AppEngine extends RideEngine {
 
   protected override paint(dt: number) {
     if (!this.lit) return; this.cloudEvery = this.mode === 'ride' ? 6 : 1e9; const r = this.renderer, c = this.camera; c.far = this.mode === 'ride' ? 9000 : 90000; this.point(); if (this.tick % 7 === 0) this.model.thin(c.position, this.low ? 0.55 : 1);
-    const up = THREE.MathUtils.clamp((c.position.y - 60) / 500, 0, 1); shared.uHaze.value = Math.min(this.light!.haze * THREE.MathUtils.lerp(1, 0.28, up), 0.13 / Math.max(300, c.position.y) + (1 - up)); // never so much that the city drowns in it from far up
+    const up = THREE.MathUtils.clamp((c.position.y - 60) / 500, 0, 1); shared.uHaze.value = Math.min(this.light!.haze * THREE.MathUtils.lerp(1, 0.16, up), 0.08 / Math.max(300, c.position.y) + (1 - up)); // never so much that the city drowns in it from far up
     shared.uFar.value.set(Math.max(THREE.MathUtils.lerp(6000, 9000, up), c.position.y * 2.2), Math.max(THREE.MathUtils.lerp(14500, 30000, up), c.position.y * 5));
     c.updateMatrixWorld(); const moved = !same(this.eye, c.matrixWorld) || !same(this.lens, c.projectionMatrix); this.eye.copy(c.matrixWorld); this.lens.copy(c.projectionMatrix);
     if (moved) { this.restS = 0; this.picture.stale(); } else this.restS += dt; this.dirtyS += dt;

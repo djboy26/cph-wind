@@ -92,7 +92,7 @@ export default function App() {
 
   // The panels cover part of the picture; the engine centres its subject in the rest.
   useEffect(() => {
-    const fit = () => { const e = engine.current; if (!e) return; if (riding) { e.insetTop = phone ? 90 : 0; e.setInsets({ left: 0, bottom: phone ? 150 : 60 }); } else if (phone) { e.insetTop = (panel.current?.offsetHeight ?? 130) + 62; e.setInsets({ left: 0, bottom: (sheet.current?.offsetHeight ?? 0) + (innerHeight > 700 ? 44 : 8) }); } /* room for the name tags above and the hint below */ else { e.insetTop = 40; e.setInsets({ left: 440, bottom: 0 }); } if (!riding && !e.moved && tracks.length) e.frameRoute(); };
+    const fit = () => { const e = engine.current; if (!e) return; if (riding) { e.insetTop = phone ? 90 : 0; e.setInsets({ left: 0, bottom: phone ? 150 : 96 }); } else if (phone) { e.insetTop = (panel.current?.offsetHeight ?? 130) + 62; e.setInsets({ left: 0, bottom: (sheet.current?.offsetHeight ?? 0) + (innerHeight > 700 ? 44 : 8) }); } /* room for the name tags above and the hint below */ else { e.insetTop = 40; e.setInsets({ left: 400, bottom: 0 }); } if (!riding && !e.moved && tracks.length) e.frameRoute(); };
     fit(); const o = new ResizeObserver(fit); if (panel.current) o.observe(panel.current); if (sheet.current) o.observe(sheet.current); addEventListener('resize', fit); return () => { o.disconnect(); removeEventListener('resize', fit); };
   }, [phone, riding, still, tracks]);
 
@@ -122,9 +122,9 @@ export default function App() {
   const plan = <>
     <div className="when"><div><b>{leave ? w.at(clock(leave, lang)) : w.now}</b><span>{!way ? (streets === 'loading' ? w.streetsLoading : w.planning) : Math.abs(delta) < 12 ? w.windEven : delta > 0 ? w.windCosts(spell(delta)) : w.windSaves(spell(delta))}</span></div>{arrive && <div className="arr"><b>{clock(arrive, lang)}</b><span>{w.arrival}</span></div>}</div>
     <Hours steps={steps} hours={hs} at={k} set={setHour} words={w} lang={lang} />
-    {gain >= 60 && best !== k && steps[best] ? <button type="button" className="tip" onClick={() => setHour(best)}><I n="clock" s={17} />{w.better(clock(new Date(steps[best].time), lang), spell(gain))}</button> : null}
+    {gain >= 60 && best !== k && steps[best] ? <button type="button" className="tip" onClick={() => setHour(best)}>{w.better(clock(new Date(steps[best].time), lang), spell(gain))}</button> : null}
     <div className="ways" role="radiogroup" aria-label={w.via}>
-      {ways.map((r, i) => { const t = tracks[i], m = r.metrics, tag = [i === 0 && ways.length > 1 ? w.lightest : '', r.shortest && ways.length > 1 ? w.shortest : ''].filter(Boolean).join(' · '); return (
+      {ways.map((r, i) => { const t = tracks[i], m = r.metrics, tag = [i === 0 && ways.length > 1 ? w.lightest : '', r.shortest && ways.length > 1 ? w.shortest : ''].filter(Boolean).join(', '); return (
         <button type="button" key={r.id + r.via} role="radio" aria-checked={i === on} className={`way ${i === on ? 'on' : ''}`} onClick={() => setPicked(r.via)}>
           <span className="a"><b>{Math.round(m.timeS / 60)} min</b><em>{metres(m.distanceM, lang)}</em><u className={i === 0 ? 'best' : ''}>{tag}</u></span><span className="b"><span>{r.via ? `${w.via} ${r.via}` : ''}</span><span className={Math.abs(m.avgHeadwindMs) < 0.25 ? '' : m.avgHeadwindMs > 0 ? 'red' : 'blue'}>{windWord(m.avgHeadwindMs, w, lang)}</span></span><Strip track={t} />
         </button>); })}
@@ -132,8 +132,13 @@ export default function App() {
       {streets === 'failed' && <p className="msg">{w.failed} <button type="button" onClick={() => { setStreets('loading'); setRound((q) => q + 1); }}>{w.again}</button></p>}
     </div>
     {way && shortest && way !== shortest && shortest.metrics.timeS - way.metrics.timeS > 45 && way.metrics.distanceM - shortest.metrics.distanceM > 60 && <p className="why">{w.longerFaster(metres(way.metrics.distanceM - shortest.metrics.distanceM, lang), spell(shortest.metrics.timeS - way.metrics.timeS))}</p>}
-    <div className="acts"><button type="button" className="go" disabled={!track} onClick={() => begin(phone ? 'live' : 'preview')}><I n={phone ? 'go' : 'eye'} />{phone ? w.go : w.preview}</button><button type="button" className="alt" disabled={!track} onClick={() => begin(phone ? 'preview' : 'live')}><I n={phone ? 'eye' : 'go'} /><span>{phone ? w.preview : w.go}</span></button><button type="button" className="alt sq" disabled={!track} aria-label={w.share} onClick={() => void share()}><I n="share" /></button></div>
+    <div className="acts"><button type="button" className="go" disabled={!track} onClick={() => begin(phone ? 'live' : 'preview')}>{phone ? w.go : w.preview}</button><button type="button" className="alt" disabled={!track} onClick={() => begin(phone ? 'preview' : 'live')}>{phone ? w.preview : w.goGps}</button><button type="button" className="alt" disabled={!track} onClick={() => void share()}>{w.share}</button></div>
   </>;
+
+  const foot = <div className="foot">
+    <aside className="legend" aria-label={w.arrows}><span>{w.back}</span><i className="g" /><span>{w.against}</span></aside>
+    <nav className="more"><select aria-label={w.bike} value={bike} onChange={(e) => setBike(e.target.value as BikeType)}>{BIKE_TYPES.map((b) => <option key={b.key} value={b.key}>{w.bikes[b.key]}</option>)}</select><button type="button" onClick={() => setAbout(true)}>{w.about}</button><a href="/map.html">{w.map}</a><button type="button" lang={lang === 'da' ? 'en' : 'da'} onClick={() => setLang(lang === 'da' ? 'en' : 'da')}>{w.lang}</button></nav>
+  </div>;
 
   return (
     <main className={`app ${dark ? 'dark' : ''} ${phone ? 'phone' : ''} ${riding ? 'riding' : ''}`}>
@@ -146,19 +151,18 @@ export default function App() {
         <header>{brief ? <button type="button" className="brief" onClick={() => setEditing(true)}><span>{short(start.label)}</span><svg viewBox="0 0 30 12" aria-hidden><path d="M1 6H27M22 1.5l5.5 4.5-5.5 4.5" /></svg><span>{short(end.label)}</span></button> : <Logo />}{wind && <button type="button" className="air" onClick={() => setAbout(true)} aria-label={`${w.windFrom(num(wind.speedMs, 0, lang), compass(wind.directionDeg, w))}. ${w.about}`}><span hidden={brief}>{cond?.tempC !== undefined && `${Math.round(cond.tempC).toString().replace('-', '−')}°, `}{skyWord(cond?.symbolCode, w)}</span><Dial deg={wind.directionDeg + 180 - (st?.upDeg ?? 0)} size={34} /><b>{num(wind.speedMs, 0, lang)}<small> m/s</small></b></button>}</header>
         {!phone && <h1>{w.where}</h1>}{!brief && fields}
         {example && <p className="msg">{w.noWind}</p>}{!phone && (idle ? suggest : plan)}
+        {!phone && foot}
       </section>}
       {!riding && phone && <section className="panel sheet" ref={sheet}>{idle ? suggest : plan}</section>}
 
-      {!riding && <aside className="legend" aria-label={w.arrows}><span>{w.back}</span><i className="g" /><span>{w.against}</span></aside>}
-      {!riding && <nav className="more"><select aria-label={w.bike} value={bike} onChange={(e) => setBike(e.target.value as BikeType)}>{BIKE_TYPES.map((b) => <option key={b.key} value={b.key}>{w.bikes[b.key]}</option>)}</select><button type="button" onClick={() => setLang(lang === 'da' ? 'en' : 'da')}>{w.lang}</button><a href="/map.html">{w.map}</a><button type="button" onClick={() => setAbout(true)}>{w.about}</button></nav>}
 
       {riding && track && st && <>
         <section className="panel turn" aria-live="polite">{follow.state === 'wait' ? <><I n="gps" s={34} /><div><b>{w.gpsWait}</b></div></> : follow.state === 'far' ? <><I n="pin" s={34} /><div><b>{w.farOff}</b></div></> : follow.state === 'lost' ? <><I n="swap" s={34} /><div><b>{w.offRoute}</b></div></> : st.arrived ? <><Turn kind="arrive" /><div><b>{w.there}</b><span>{end && short(end.label)}</span></div></>
           : next && (next.inM > 320 ? <><Turn kind="straight" /><div><b>{w.straightFor(metres(next.inM, lang))}</b><span>{street || w.unnamed}</span></div></> : <><Turn kind={next.m.kind} /><div><b>{w.turn[next.m.kind]} {w.in(metres(next.inM, lang))}</b><span>{next.m.kind === 'arrive' ? end && short(end.label) : next.m.street || w.unnamed}</span></div></>)}</section>
         <section className="panel dash"><Around deg={st.airDeg} ms={st.streetWindMs} from={felt(st.headwindMs, st.streetWindMs).from} />
           <Felt head={st.headwindMs} ms={st.streetWindMs} w={w} lang={lang} /><Big v={(st.speedMs * 3.6).toFixed(0)} unit={w.kmh} label={w.speed} /><Big v={clock(new Date((leave && riding === 'preview' ? leave.getTime() + (way!.metrics.timeS - leftS) * 1000 : new Date().getTime()) + leftS * 1000), lang)} label={w.arrival} />
-          <div className="prog"><Strip track={track} at={st.distM} />{riding === 'preview' && <input type="range" min={0} max={Math.round(track.lengthM)} value={Math.round(st.distM)} onChange={(e) => engine.current?.seek(+e.target.value)} aria-label={w.left} aria-valuetext={metres(track.lengthM - st.distM, lang)} />}</div></section>
-        <section className="ctl">{riding === 'preview' && <><button type="button" onClick={hold} aria-label={paused ? w.resume : w.pause}><I n={paused ? 'play' : 'pause'} /></button><button type="button" onClick={() => setPace(pace === 1 ? 2 : pace === 2 ? 4 : pace === 4 ? 8 : 1)} aria-label={w.faster}>{pace}×</button></>}<button type="button" onClick={stop}>{w.end}</button></section></>}
+          <div className="ctl">{riding === 'preview' && <><button type="button" onClick={hold} aria-label={paused ? w.resume : w.pause}><I n={paused ? 'play' : 'pause'} /></button><button type="button" onClick={() => setPace(pace === 1 ? 2 : pace === 2 ? 4 : pace === 4 ? 8 : 1)} aria-label={w.faster}>{pace}×</button></>}<button type="button" onClick={stop}>{w.end}</button></div><div className="prog"><Strip track={track} at={st.distM} />{riding === 'preview' && <input type="range" min={0} max={Math.round(track.lengthM)} value={Math.round(st.distM)} onChange={(e) => engine.current?.seek(+e.target.value)} aria-label={w.left} aria-valuetext={metres(track.lengthM - st.distM, lang)} />}</div></section>
+      </>}
 
       {about && <div className="veil" onClick={() => setAbout(false)}><section className="panel about" role="dialog" aria-modal="true" aria-label={w.about} onClick={(e) => e.stopPropagation()}><Logo /><p className="tag">{w.tagline}</p>{wind && <p className="lead"><Dial deg={wind.directionDeg + 180} />{w.windFrom(num(wind.speedMs, 1, lang), compass(wind.directionDeg, w))}{wind.gustMs ? `, ${w.gusts(num(wind.gustMs, 0, lang))}` : ''}</p>}{w.aboutText.map((t) => <p key={t}>{t}</p>)}{phone && <div className="opts"><label>{w.bike}<select value={bike} onChange={(e) => setBike(e.target.value as BikeType)}>{BIKE_TYPES.map((b) => <option key={b.key} value={b.key}>{w.bikes[b.key]}</option>)}</select></label><button type="button" onClick={() => setLang(lang === 'da' ? 'en' : 'da')}>{w.lang}</button></div>}<div className="row"><button type="button" className="go" autoFocus onClick={() => setAbout(false)}>{w.close}</button><a href="/map.html">{w.openMap}</a></div></section></div>}
       {note && <div className="toast" role="status">{note}</div>}
