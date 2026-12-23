@@ -140,8 +140,9 @@ export class Atmosphere {
         vec3 d = normalize(vD), a = air(d); float up = d.y;
         vec3 around = (textureLod(uAir, vec3(0.0, 1.0, 0.0), 6.0).rgb * 2.0 + textureLod(uAir, vec3(1.0, 0.25, 0.0), 5.0).rgb + textureLod(uAir, vec3(-1.0, 0.25, 0.0), 5.0).rgb + textureLod(uAir, vec3(0.0, 0.25, 1.0), 5.0).rgb + textureLod(uAir, vec3(0.0, 0.25, -1.0), 5.0).rgb) / 6.0;
         float around1 = dot(around, vec3(0.25, 0.6, 0.15));
-        // A city lights its own sky: a faint warm grey near the horizon, stronger on low cloud.
-        vec3 city = vec3(1.0, 0.86, 0.7) * uGlow * (0.35 + 0.65 * exp(-max(up, 0.0) * 5.0));
+        // A city lights its own sky, stronger on low cloud. Copenhagen's street lamps are white LEDs since the 2010s, and
+        // an eye at night sees grey as blue, so the glow is a cool grey, not the old sodium brown.
+        vec3 city = vec3(0.74, 0.88, 1.08) * uGlow * (0.35 + 0.65 * exp(-max(up, 0.0) * 5.0));
         vec3 c = a + city * 0.35 + vec3(0.0010, 0.0014, 0.0024) * min(1.0, uGlow * 100.0);
         ${fill ? '' : `
         { float s = dot(d, uSun); c += uKey * smoothstep(0.999955, 0.99997, s) * 60.0 * step(0.0, uSun.y + 0.02) * (1.0 - uGlow); // the sun's disc, half a degree wide
