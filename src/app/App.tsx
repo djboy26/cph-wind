@@ -15,6 +15,7 @@ import { toLonLat, toXZ } from '../ride/geo';
 import { buildTrack, nextManeuver, smoothTrack, type Track } from '../ride/nav';
 import { clock, compass, firstLang, metres, NAME, num, skyWord, spell, WORDS, type Lang } from './i18n';
 import { Around, Big, Dial, Felt, Field, Hours, I, Logo, Strip, Turn } from './parts';
+import { host as shell } from '../host';
 import { covered, isSpot, isTrips, keep, readHash, recall, remember, short, TRY, writeHash, type Spot, type Trip } from './places';
 import type { PlanIn, PlanOut } from './planWorker';
 import { useFollow } from './useFollow';
@@ -32,7 +33,7 @@ export default function App() {
   const still = useReducedMotion();
   const [lang, setLang] = useState<Lang>(() => firstLang(recall<string | null>('lang', isLang, null), navigator.languages ?? [navigator.language])), w = WORDS[lang];
   const [phone, setPhone] = useState(phoneNow), [failed, setFailed] = useState(false), [ready, setReady] = useState(0), [st, setSt] = useState<RideState | null>(null);
-  const [first] = useState(() => readHash(location.hash)), [start, setStart] = useState<Spot | null>(first.start ?? null), [end, setEnd] = useState<Spot | null>(first.end ?? null);
+  const [first] = useState(() => readHash(location.hash)), [start, setStart] = useState<Spot | null>(first.start ?? null), [end, setEnd] = useState<Spot | null>(first.end ?? null), [play, setPlay] = useState(first.play);
   const [home, setHome] = useState(() => recall<Spot | null>('home', isSpot, null)), [work, setWork] = useState(() => recall<Spot | null>('work', isSpot, null)), [bike, setBike] = useState<BikeType>(() => recall<BikeType>('bike', isBikeType, DEFAULT_BIKE));
   const [tap, setTap] = useState<Spot | null>(null), [note, setNote] = useState<string | null>(null), [about, setAbout] = useState(false), [openField, setOpenField] = useState<'from' | 'to' | null>(null), [editing, setEditing] = useState(false);
   const [riding, setRiding] = useState<null | 'preview' | 'live'>(null), [paused, setPaused] = useState(false), [pace, setPace] = useState(2);
@@ -104,9 +105,17 @@ export default function App() {
   useEffect(() => { if (engine.current && riding === 'preview') engine.current.pace = pace; }, [pace, riding]);
   useEffect(() => { if (!riding) return; const f = (e: KeyboardEvent) => { if (e.key === 'Escape') stop(); if (e.key === ' ' && riding === 'preview') { e.preventDefault(); hold(); } }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, [riding, stop, hold]);
 
-  const share = async () => { if (!start || !end) return; const url = location.origin + location.pathname + writeHash({ start, end }), text = `${short(start.label)} → ${short(end.label)}`; try { if (phone && navigator.share) await navigator.share({ title: NAME, text, url }); else { await navigator.clipboard.writeText(url); setNote(w.copied); } } catch { /* closed */ } };
+  // A phone's back button undoes one thing at a time; a link that opens the app brings its trip along.
+  useEffect(() => {
+    shell.back = () => { if (about) setAbout(false); else if (riding) stop(); else if (openField) setOpenField(null); else if (tap) setTap(null); else if (editing) setEditing(false); else if (start || end) { setStart(null); setEnd(null); setPicked(null); } else return false; return true; };
+    shell.open = (hash) => { const t = readHash(hash); if (!t.start || !t.end) return; if (riding) stop(); setAbout(false); setTap(null); setPicked(null); setEditing(false); setOpenField(null); setStart(t.start); setEnd(t.end); setPlay(t.play); };
+  });
+  useEffect(() => { shell.tone(dark); }, [dark]);
+  useEffect(() => { if (play && track && ready >= 1 && !riding) { const t = setTimeout(() => { setPlay(false); begin('preview'); }, 1500); return () => clearTimeout(t); } }, [play, track, ready, riding, begin]);
 
-  if (failed) return <main className="nope"><Logo /><p>{w.no3d}</p><a href="/map.html">{w.openMap}</a></main>;
+  const share = async () => { if (!start || !end) return; const url = shell.base() + writeHash({ start, end }), text = `${short(start.label)} → ${short(end.label)}`; try { if (shell.share) await shell.share({ title: NAME, text, url }); else if (phone && navigator.share) await navigator.share({ title: NAME, text, url }); else { await navigator.clipboard.writeText(url); setNote(w.copied); } } catch { /* closed */ } };
+
+  if (failed) return <main className="nope"><Logo /><p>{w.no3d}</p>{shell.flatMap && <a href={shell.flatMap}>{w.openMap}</a>}</main>;
 
   const hs = hours && hours.key === tripKey && hours.h.length === steps.length ? hours.h : null, nowT = way?.metrics.timeS, best = hs && nowT ? hs.slice(0, 14).reduce((b, h, i) => (h.timeS < hs[b].timeS - 1 ? i : b), k) : k, gain = hs && nowT ? nowT - hs[best].timeS : 0;
   const delta = way?.metrics.windDeltaS ?? 0, arrive = way && step ? new Date((leave ?? new Date()).getTime() + way.metrics.timeS * 1000) : null, next = riding && track && st ? nextManeuver(track, st.distM) : null, street = track && st ? track.street[Math.max(0, track.s.findIndex((q) => q > st.distM) - 1)] : '';
@@ -137,7 +146,7 @@ export default function App() {
 
   const foot = <div className="foot">
     <aside className="legend" aria-label={w.arrows}><span>{w.back}</span><i className="g" /><span>{w.against}</span></aside>
-    <nav className="more"><select aria-label={w.bike} value={bike} onChange={(e) => setBike(e.target.value as BikeType)}>{BIKE_TYPES.map((b) => <option key={b.key} value={b.key}>{w.bikes[b.key]}</option>)}</select><button type="button" onClick={() => setAbout(true)}>{w.about}</button><a href="/map.html">{w.map}</a><button type="button" lang={lang === 'da' ? 'en' : 'da'} onClick={() => setLang(lang === 'da' ? 'en' : 'da')}>{w.lang}</button></nav>
+    <nav className="more"><select aria-label={w.bike} value={bike} onChange={(e) => setBike(e.target.value as BikeType)}>{BIKE_TYPES.map((b) => <option key={b.key} value={b.key}>{w.bikes[b.key]}</option>)}</select><button type="button" onClick={() => setAbout(true)}>{w.about}</button>{shell.flatMap && <a href={shell.flatMap}>{w.map}</a>}<button type="button" lang={lang === 'da' ? 'en' : 'da'} onClick={() => setLang(lang === 'da' ? 'en' : 'da')}>{w.lang}</button></nav>
   </div>;
 
   return (
@@ -164,7 +173,7 @@ export default function App() {
           <div className="ctl">{riding === 'preview' && <><button type="button" onClick={hold} aria-label={paused ? w.resume : w.pause}><I n={paused ? 'play' : 'pause'} /></button><button type="button" onClick={() => setPace(pace === 1 ? 2 : pace === 2 ? 4 : pace === 4 ? 8 : 1)} aria-label={w.faster}>{pace}×</button></>}<button type="button" onClick={stop}>{w.end}</button></div><div className="prog"><Strip track={track} at={st.distM} />{riding === 'preview' && <input type="range" min={0} max={Math.round(track.lengthM)} value={Math.round(st.distM)} onChange={(e) => engine.current?.seek(+e.target.value)} aria-label={w.left} aria-valuetext={metres(track.lengthM - st.distM, lang)} />}</div></section>
       </>}
 
-      {about && <div className="veil" onClick={() => setAbout(false)}><section className="panel about" role="dialog" aria-modal="true" aria-label={w.about} onClick={(e) => e.stopPropagation()}><Logo /><p className="tag">{w.tagline}</p>{wind && <p className="lead"><Dial deg={wind.directionDeg + 180} />{w.windFrom(num(wind.speedMs, 1, lang), compass(wind.directionDeg, w))}{wind.gustMs ? `, ${w.gusts(num(wind.gustMs, 0, lang))}` : ''}</p>}{w.aboutText.map((t) => <p key={t}>{t}</p>)}{phone && <div className="opts"><label>{w.bike}<select value={bike} onChange={(e) => setBike(e.target.value as BikeType)}>{BIKE_TYPES.map((b) => <option key={b.key} value={b.key}>{w.bikes[b.key]}</option>)}</select></label><button type="button" onClick={() => setLang(lang === 'da' ? 'en' : 'da')}>{w.lang}</button></div>}<div className="row"><button type="button" className="go" autoFocus onClick={() => setAbout(false)}>{w.close}</button><a href="/map.html">{w.openMap}</a></div></section></div>}
+      {about && <div className="veil" onClick={() => setAbout(false)}><section className="panel about" role="dialog" aria-modal="true" aria-label={w.about} onClick={(e) => e.stopPropagation()}><Logo /><p className="tag">{w.tagline}</p>{wind && <p className="lead"><Dial deg={wind.directionDeg + 180} />{w.windFrom(num(wind.speedMs, 1, lang), compass(wind.directionDeg, w))}{wind.gustMs ? `, ${w.gusts(num(wind.gustMs, 0, lang))}` : ''}</p>}{w.aboutText.map((t) => <p key={t}>{t}</p>)}{phone && <div className="opts"><label>{w.bike}<select value={bike} onChange={(e) => setBike(e.target.value as BikeType)}>{BIKE_TYPES.map((b) => <option key={b.key} value={b.key}>{w.bikes[b.key]}</option>)}</select></label><button type="button" onClick={() => setLang(lang === 'da' ? 'en' : 'da')}>{w.lang}</button></div>}<div className="row"><button type="button" className="go" autoFocus onClick={() => setAbout(false)}>{w.close}</button>{shell.flatMap && <a href={shell.flatMap}>{w.openMap}</a>}</div></section></div>}
       {note && <div className="toast" role="status">{note}</div>}
       <footer>{w.credit}</footer>
     </main>

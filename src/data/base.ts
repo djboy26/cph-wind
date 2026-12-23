@@ -7,5 +7,7 @@ export const DATA_BASE = '/data';
 
 /** URL of a map-data file, given its path under public/data, e.g. "segtiles/index.json". */
 export function dataUrl(path: string): string {
-  return `${DATA_BASE}/${path.replace(/^\/+/, '')}`;
+  const p = `${DATA_BASE}/${path.replace(/^\/+/, '')}`;
+  // The phone apps carry these files unpacked, under another ending (scripts/native.mjs).
+  return import.meta.env.VITE_NATIVE ? p.replace(/\.gz$/, '.pack') : p;
 }

@@ -1,0 +1,67 @@
+name: Phone apps
+
+# Builds Medvind for Android and iPhone, starts each on a simulated phone and takes its picture.
+# The results hang on the run as artifacts. Nothing is sent to a store. See docs/apps.md.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, medvind]
+    paths: ['src/**', 'apps/**', 'public/data/app/**', 'scripts/native.mjs', 'capacitor.config.ts', 'index.html', 'vite.config.ts', 'package-lock.json', '.github/workflows/apps.yml']
+
+permissions:
+  contents: read
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  TRIP: 'medvind://trip#s=55.70012,12.53815,N%C3%B8rrebro%20St.&e=55.67230,12.59120,Christianshavn'
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: node scripts/native.mjs && npx cap sync android
+      - name: Build
+        working-directory: apps/android
+        run: |
+          chmod +x gradlew && ./gradlew --no-daemon assembleTrial
+          mkdir -p "$GITHUB_WORKSPACE/out" && cp app/build/outputs/apk/trial/*.apk "$GITHUB_WORKSPACE/out/Medvind-android-trial.apk" && ls -la "$GITHUB_WORKSPACE/out"
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: out/*.apk, if-no-files-found: error }
+      - name: Try it on a simulated phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          bash scripts/apps/try-android.sh out/Medvind-android-trial.apk shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android-shots, path: shots }
+
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: node scripts/native.mjs && npx cap sync ios
+      - name: Build for a real iPhone, unsigned
+        working-directory: apps/ios/App
+        run: |
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dev" CODE_SIGNING_ALLOWED=NO build | tail -n 60
+          mkdir -p Payload "$GITHUB_WORKSPACE/out" && cp -R "$RUNNER_TEMP/dev/Build/Products/Release-iphoneos/App.app" Payload/ && zip -qry "$GITHUB_WORKSPACE/out/Medvind-iphone-unsigned.ipa" Payload && ls -la "$GITHUB_WORKSPACE/out"
+      - uses: actions/upload-artifact@v4
+        with: { name: iphone, path: out/*.ipa, if-no-files-found: error }
+      - name: Try it on a simulated iPhone
+        run: bash scripts/apps/try-iphone.sh shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone-shots, path: shots }

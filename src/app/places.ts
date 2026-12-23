@@ -26,8 +26,9 @@ export const TRY: Trip[] = [
 ];
 
 /** #s=lat,lon,label&e=lat,lon,label */
-export function readHash(hash: string): Partial<Trip> {
+/** The trip in a link, and whether the link asks to see the ride at once. */
+export function readHash(hash: string): Partial<Trip> & { play: boolean } {
   const q = new URLSearchParams(hash.replace(/^#/, '')), get = (k: string): Spot | undefined => { const [a, b, ...l] = (q.get(k) ?? '').split(','), s = { lat: +a, lon: +b, label: l.join(',').slice(0, 80) }; return a && b && Number.isFinite(s.lat) && Number.isFinite(s.lon) && covered(s) ? { ...s, label: s.label || `${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}` } : undefined; };
-  return { start: get('s'), end: get('e') };
+  return { start: get('s'), end: get('e'), play: q.get('play') === '1' };
 }
 export const writeHash = (t: Trip) => { const f = (s: Spot) => `${s.lat.toFixed(5)},${s.lon.toFixed(5)},${short(s.label)}`; return `#${new URLSearchParams({ s: f(t.start), e: f(t.end) })}`; };

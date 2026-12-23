@@ -4,10 +4,11 @@ import { clock, compass, firstLang, hourOf, metres, num, spell, WORDS } from './
 
 describe('places', () => {
   it('a shared link brings back the same trip', () => {
+    expect(readHash(writeHash(TRY[0]) + '&play=1').play).toBe(true);
     const t = readHash(writeHash(TRY[0])); expect(t.start?.label).toBe('Nørrebro St.'); expect(t.end?.lon).toBeCloseTo(TRY[0].end.lon, 4);
   });
   it('ignores a link that is broken or points off the map', () => {
-    expect(readHash('#s=abc&e=1,2,x')).toEqual({ start: undefined, end: undefined }); expect(readHash('')).toEqual({ start: undefined, end: undefined });
+    expect(readHash('#s=abc&e=1,2,x')).toEqual({ start: undefined, end: undefined, play: false }); expect(readHash('')).toEqual({ start: undefined, end: undefined, play: false });
   });
   it('remembers the newest trip first and none twice', () => {
     let l = remember([], TRY[0]); l = remember(l, TRY[1]); l = remember(l, TRY[0]); expect(l).toEqual([TRY[0], TRY[1]]); expect(isTrips(l)).toBe(true); expect(isTrips([{ start: 1 }])).toBe(false);

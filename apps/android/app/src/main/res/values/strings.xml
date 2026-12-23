@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Medvind</string>
+    <string name="title_activity_main">Medvind</string>
+    <string name="package_name">io.github.djboy26.medvind</string>
+    <string name="custom_url_scheme">io.github.djboy26.medvind</string>
+</resources>

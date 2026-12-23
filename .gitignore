@@ -38,3 +38,6 @@ docs/renders/**/*.txt
 # OSM extract the 3D ride is built from (scripts/ride/extract.py)
 data/raw/ride/
 __pycache__/
+
+# The page the phone apps carry (scripts/native.mjs) and what their builds leave behind
+dist-app

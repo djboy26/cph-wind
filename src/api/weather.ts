@@ -7,9 +7,8 @@
 // parsing below is unchanged. Wind model validated against DMI/METAR in
 // scripts/validate-wind.mjs.
 
+import { host } from '../host';
 import type { Wind } from '../math';
-
-const WIND_API_URL = '/api/wind';
 
 /** Non-wind conditions a cyclist also cares about, parsed from the same call. */
 export interface Conditions {
@@ -80,16 +79,8 @@ export async function fetchCurrentWind(
 ): Promise<CurrentWindResult> {
   // Round coords to 2 decimals (~1.1 km), as the proxy does: met.no requires ≤4, and the
   // CDN caches per request URL, so riders only share a cache entry if the client rounds too.
-  const url = `${WIND_API_URL}?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`;
-
-  const response = await fetch(url, { signal });
-
-  if (!response.ok) {
-    throw new Error(`Wind service returned ${response.status}: ${await response.text()}`);
-  }
-
-  const data = await response.json();
-  const series: MetNoTimestep[] | undefined = data?.properties?.timeseries;
+  const data = await host.wind(`lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`, signal) as { properties?: { timeseries?: MetNoTimestep[] }; geometry?: { coordinates?: number[] } };
+  const series = data?.properties?.timeseries;
   if (!series || series.length === 0) {
     throw new Error('MET Norway response missing "timeseries"');
   }
