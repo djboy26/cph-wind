@@ -28,7 +28,7 @@ for (const w of [...new Set(VIEWS.map((v) => v.w))]) {
   page.on("pageerror", (e) => { console.log("PAGE ERROR", e.message); bad++; });
   page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/GPU stall|swiftshader|net::ERR/i.test(m.text())) console.log(m.type(), m.text().slice(0, 1500)); });
   await page.route("**/api/wind**", (r) => r.fulfill({ json: metFixture({ speed: +(process.env.WIND ?? 7), dir: +(process.env.DIR ?? 245), gust: 12, ...w }) }));
-  await page.route(/photon|sentry|vercel/, (r) => r.abort());
+  await page.route(/sentry|vercel/, (r) => r.abort());
   await page.goto(`http://127.0.0.1:${srv.port}/ride.html`);
   await page.waitForFunction(() => window.__ride, null, { timeout: 60000 });
   await page.evaluate(() => window.__ride.stop());

@@ -19,6 +19,7 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; background: #dfe5
 
 /* ---- planning */
 .side { position: absolute; left: 20px; top: 20px; width: 400px; max-height: calc(100% - 40px); padding: 22px 22px 20px; display: flex; flex-direction: column; overflow: visible auto; scrollbar-width: none; }
+.app:not(.phone) .side:not(:has(.when)):has(.hits) { overflow: visible; }
 .side header { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .air { display: flex; align-items: center; gap: 9px; font-size: 14px !important; color: var(--dim); border-radius: 10px; } .air b { color: var(--ink); font-size: 16px; font-weight: 650; letter-spacing: -.02em; } .air small { font-size: 12.5px; font-weight: 500; }
 .dial { flex: none; fill: none; stroke-linecap: round; stroke-linejoin: round; } .dial circle { stroke: var(--line); stroke-width: 1.5; } .dial g { transition: transform .5s cubic-bezier(.3, .9, .3, 1); } .dial path { stroke: var(--ink); stroke-width: 3.4; }
 .side h1 { font-size: 27px; font-weight: 650; letter-spacing: -.032em; line-height: 1.15; margin: 20px 0 8px; }

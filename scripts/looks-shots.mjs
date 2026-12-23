@@ -43,7 +43,7 @@ async function shoot(look, v) {
   });
   await ctx.addInitScript(() => { try { localStorage.setItem("cphwind.onboarded.v1", "1"); } catch { /* ignore */ } });
   await ctx.route("**/api/wind**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(metFixture({ speed: 4.4, dir: 240, gust: 7 })) }));
-  await ctx.route(/photon\.komoot\.io|sentry|vercel-insights|vercel-analytics/, (r) => r.abort());
+  await ctx.route(/sentry|vercel-insights|vercel-analytics/, (r) => r.abort());
   const page = await ctx.newPage();
   const bm = { inflight: 0, last: Date.now() };
   page.on("request", (r) => { if (BASEMAP_HOST.test(r.url())) { bm.inflight++; bm.last = Date.now(); } });

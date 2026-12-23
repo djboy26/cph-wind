@@ -98,3 +98,24 @@ reads "© OpenStreetMap contributors · © OpenMapTiles · OpenFreeMap"
 (`src/components/Attribution.tsx`, the About dialog). The screenshot harness counts basemap
 requests to `tiles.openfreemap.org`. With no SLA, an outage leaves the arrows drawing on the
 app's own land colour, as they do when CARTO fails today.
+
+## D6. Search runs in the browser, from our own list (2026-12-23)
+
+**Context.** Search and the name of a tapped point came from Photon's public server
+(photon.komoot.io). Testing the 3D app's Vercel preview from DJ's laptop on 2026-12-23, it
+answered 403 to every request from the preview's address, and soon after it stopped answering
+the laptop at all. Sprint 1 had already listed it as best-effort. The Danish state's address API
+(DAWA), the obvious replacement, has answered 410 since 1 October 2026.
+
+**Options.** A paid geocoder with a key; a geocoder of our own on a server; a list made from
+the OpenStreetMap extract the 3D city already uses, searched in the browser.
+
+**Decision.** The list. `scripts/ride/places.py` writes 6,754 streets, 221,865 house numbers and
+18,964 places to `public/data/app/find.bin.gz` and `numbers.bin.gz` (0.9 MB together, fetched when
+a search field is opened). `src/api/find.ts` searches it: Danish letters typed any way, sign
+abbreviations, one or two slips, house number and postcode.
+
+**Consequences.** Answers in 3 to 30 ms, works on a poor signal, and nobody is told where the
+rider is going. New addresses appear only when the extract is refreshed. It covers the map's area;
+the world (Milestone 2) needs one list per city or a server.
+

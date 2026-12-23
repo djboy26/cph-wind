@@ -2,6 +2,7 @@
 // The small pieces of the app's panels.
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { finder } from '../api/find';
 import { searchPlaces, type Place } from '../api/geocode';
 import type { ForecastStep } from '../api/weather';
 import type { Track, TurnKind } from '../ride/nav';
@@ -27,10 +28,11 @@ export function Field({ kind, value, words: w, onPick, onClear, onHere, home, wo
   const [text, setText] = useState<string | null>(null), [hits, setHits] = useState<Place[] | null>(null), [bad, setBad] = useState(false), [at, setAt] = useState(-1);
   const box = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null), id = useId(), typing = text !== null && text.trim().length >= 2;
   useEffect(() => {
-    if (!typing) return; const c = new AbortController(), t = setTimeout(() => { searchPlaces(text!, c.signal).then((p) => { setHits(p.filter(covered)); setBad(false); setAt(-1); }).catch((e: unknown) => { if ((e as Error).name !== 'AbortError') { setBad(true); setHits([]); } }); }, 180);
+    if (!typing) return; const c = new AbortController(), t = setTimeout(() => { searchPlaces(text!, c.signal).then((p) => { setHits(p.filter(covered)); setBad(false); setAt(-1); }).catch((e: unknown) => { if ((e as Error).name !== 'AbortError') { setBad(true); setHits([]); } }); }, 40);
     return () => { clearTimeout(t); c.abort(); };
   }, [text, typing]);
   useEffect(() => { if (!open) return; const off = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) { setOpen(false); setText(null); } }; addEventListener('pointerdown', off); return () => removeEventListener('pointerdown', off); }, [open, setOpen]);
+  useEffect(() => { if (open) void finder().catch(() => {}); }, [open]); // the list is fetched while the first letter is typed
   type Row = { key: string; icon: string; a: string; b?: string; /** Missing for "my location", which has to be asked for. */ spot?: Spot };
   const known = (key: string, a: string, s: Spot | null): Row[] => (s ? [{ key, icon: key, a, b: short(s.label), spot: s }] : []);
   const rows: Row[] = typing ? (hits ?? []).map((p) => ({ key: p.key, icon: 'pin', a: p.primary, b: p.secondary, spot: { lat: p.lat, lon: p.lon, label: p.secondary ? `${p.primary}, ${p.secondary}` : p.primary } })) : [...(onHere ? [{ key: 'here', icon: 'gps', a: w.here }] : []), ...known('home', w.home, home), ...known('work', w.work, work)];

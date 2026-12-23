@@ -52,7 +52,7 @@ async function open(hash, { phone = false } = {}) {
   });
   await ctx.addInitScript((k) => { try { localStorage.setItem(k, "1"); } catch { /* ignore */ } }, ONBOARDED_KEY);
   await ctx.route("**/api/wind**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(metFixture(WIND)) }));
-  await ctx.route(/photon\.komoot\.io|sentry|vercel-insights|vercel-analytics/, (r) => r.abort());
+  await ctx.route(/sentry|vercel-insights|vercel-analytics/, (r) => r.abort());
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
   await page.goto(`${base}/#${hash}`, { waitUntil: "networkidle", timeout: 90_000 });

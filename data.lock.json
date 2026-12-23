@@ -1,6 +1,6 @@
 {
   "$comment": "Which build of the map data this code runs on. Written by npm run data:publish (or data:lock); read by npm run data:pull. Do not edit by hand.",
-  "version": "4893d35cfc72",
+  "version": "3fc0b55c6360",
   "origin": null,
   "publishedAt": null,
   "files": {
@@ -11,6 +11,10 @@
     "public/data/app/far.bin.gz": {
       "bytes": 726938,
       "sha256": "c2b1dc09744a5c70f1599428d9dbec80b8aeb50b60eff61be21c388b6efe177d"
+    },
+    "public/data/app/find.bin.gz": {
+      "bytes": 340982,
+      "sha256": "71959cfa2634974f9300e84091e00a2bc2e4a357bb1751a784a0048427ef606c"
     },
     "public/data/app/graph.bin.gz": {
       "bytes": 1626978,
@@ -43,6 +47,10 @@
     "public/data/app/model.bin.gz": {
       "bytes": 807750,
       "sha256": "dd52299287c4697cdb73c4f0ad6cc1df992c9fa14b74cc35658af3dca4b42b1e"
+    },
+    "public/data/app/numbers.bin.gz": {
+      "bytes": 532775,
+      "sha256": "bf91ad4ca98d8051466aac0e6ab9a7b348abbfb544766d06d4dc9ce65ff9f25a"
     },
     "public/data/app/sky-s.webp": {
       "bytes": 298366,

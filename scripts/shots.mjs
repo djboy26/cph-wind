@@ -73,7 +73,7 @@ async function openPage(wind, vp, mobile, { onboarded = true, reducedMotion = fa
   // that is of the hint. Clicking "Got it" from a script is flaky under a pitched map.
   if (onboarded) await ctx.addInitScript((k) => { try { localStorage.setItem(k, "1"); } catch { /* ignore */ } }, ONBOARDED_KEY);
   await ctx.route("**/api/wind**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(metFixture(wind)) }));
-  await ctx.route(/photon\.komoot\.io|sentry|vercel-insights|vercel-analytics/, (r) => r.abort());
+  await ctx.route(/sentry|vercel-insights|vercel-analytics/, (r) => r.abort());
   const page = await ctx.newPage();
   const basemap = { ok: 0, failed: 0, inflight: 0, last: Date.now() };
   const isBasemap = (r) => BASEMAP_HOST.test(r.url());

@@ -21,7 +21,7 @@ interface Props {
   autoFocus?: boolean;
 }
 
-const DEBOUNCE_MS = 240;
+const DEBOUNCE_MS = 60;
 
 export default function LocationSearch({
   kind, placeholder, value, onPick, onClear, onGps, gpsLoading, autoFocus,
