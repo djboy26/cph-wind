@@ -4,7 +4,7 @@
 // and screen lock take the place of the browser's. Built by scripts/native.mjs, never part of the web build.
 
 import { App } from '@capacitor/app';
-import { CapacitorHttp, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { Capacitor, CapacitorHttp, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 import { Share } from '@capacitor/share';
@@ -28,7 +28,10 @@ host.wind = async (query) => {
 };
 
 // ---- links and sharing
-host.base = () => WEB; host.flatMap = null; host.tone = (dark) => { void SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }); };
+host.base = () => WEB; host.flatMap = null;
+// Where the page reaches behind the clock its own panel is the background; an older Android WebView stops short of it, and there the strip is painted to match.
+const Strip = registerPlugin<{ paint: (o: { color: string }) => Promise<void> }>('Strip');
+host.tone = (dark) => { void SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).then(() => (Capacitor.getPlatform() === 'android' ? Strip.paint({ color: dark ? '#0f1820' : '#ffffff' }) : undefined)); };
 host.share = async (m) => { await Share.share({ ...m, dialogTitle: m.title }); };
 void App.addListener('appUrlOpen', ({ url }) => { const i = url.indexOf('#'); if (i >= 0) host.open(url.slice(i)); });
 void App.addListener('backButton', () => { if (!host.back()) void App.minimizeApp(); });
