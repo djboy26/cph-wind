@@ -248,7 +248,7 @@ export class AppEngine extends RideEngine {
     if (!this.lit) { this.weather = w; this.light = lightAt(w); return; }
     super.setWeather(w); this.sunny = this.sun.castShadow; this.sun.castShadow = true; // switching shadows off would mean a second set of shaders
     this.eyeWide = this.light!.isDark ? 1.15 : 1.5; this.eyeShade = 1.55; this.eyeDark = 0.7; if (this.light!.lamps > 0.02) this.model.lamps();
-    { const l = this.light!, c = l.color, m = Math.max(1e-6, c.r * 0.25 + c.g * 0.6 + c.b * 0.15), k = l.isDark ? 0 : 0.42, f = (v: number) => Math.pow(m / Math.max(1e-6, v), k); this.picture.white.set(f(c.r), f(c.g), f(c.b)); this.picture.punch.value = l.isDark ? 1 : l.strength > 0.5 ? 1.1 : 1.22; } // a grey day needs a little help, as in any photograph
+    { const l = this.light!, c = l.ground, m = Math.max(1e-6, c.r * 0.25 + c.g * 0.6 + c.b * 0.15), k = l.isDark ? 0 : 0.62 + 0.33 * w.cloud, cool = l.isDark ? 0 : 0.05 * w.cloud, f = (v: number) => Math.pow(m / Math.max(1e-6, v), k); this.picture.white.set(f(c.r) * (1 - cool), f(c.g), f(c.b) * (1 + 1.6 * cool)); this.picture.punch.value = l.isDark ? 1 : l.strength > 0.5 ? 1.1 : 1.22; } // a grey day needs a little help, as in any photograph
     // Arrows are white, or ink on snow: blue and red are kept for what the wind does to the rider.
     { const ink = this.light!.snow > 0.3 && !this.light!.isDark; for (const b of shared.uBands.value) beforeTone(ink ? '#17242f' : '#ffffff', this.light!.exposure, b); beforeTone(ink ? '#ffffff' : '#0d1a26', this.light!.exposure, shared.uCasing.value); shared.uCase.value = 1; }
     if (this.lines.length) { const l = this.lines; this.lines = []; this.setRoutes(l, this.on); } this.routeEdge.value = 1; this.stale();

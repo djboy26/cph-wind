@@ -33,6 +33,8 @@ export interface Light {
   /** Haze per metre. */
   haze: number;
   exposure: number;
+  /** Colour of all the light that reaches the ground, sky and sun together: what an eye takes for white. */
+  ground: THREE.Color;
   isDark: boolean;
 }
 
@@ -71,7 +73,7 @@ export function lightAt(w: Weather, lat = 55.676, lon = 12.568): Light {
     sun, moon, dir: toDir(body), color, strength, lamps, windows: windowsLit(hour, sun.altitudeDeg),
     wet: snow ? 0.25 : Math.max(damp, rain > 0.02 ? 0.55 + rain * 0.45 : 0), snow,
     haze: w.fog ? 1 / 420 : 1 / 48000 + smooth(w.humidity, 72, 100) / 26000 + rain / 5200 + snow / 2600,
-    exposure: 1, isDark: sun.altitudeDeg < 0.5,
+    exposure: 1, ground: new THREE.Color(1, 1, 1), isDark: sun.altitudeDeg < 0.5,
   };
 }
 
@@ -191,6 +193,8 @@ export class Atmosphere {
     r.setRenderTarget(this.probeRT); r.render(this.probeScene, this.probeCam); const px = new Float32Array(4); r.readRenderTargetPixels(this.probeRT, 1, 1, 1, 1, px); r.setRenderTarget(null); r.toneMapping = tm;
     // Exposure the way an eye does it: most of the way toward a normal picture, never all of it.
     const sky = px[0] * 0.25 + px[1] * 0.6 + px[2] * 0.15, sunlit = l.strength * (l.color.r * 0.25 + l.color.g * 0.6 + l.color.b * 0.15) * Math.max(0.12, l.dir.y);
+    l.ground.copy(l.color).multiplyScalar(l.strength * THREE.MathUtils.lerp(Math.max(0.12, l.dir.y), 0.6, Math.min(1, l.strength / SUN_E))); // in clear low sun the walls that face it matter more than the ground
+    l.ground.r += px[0]; l.ground.g += px[1]; l.ground.b += px[2];
     const E = sky + sunlit * 0.8 + l.lamps * 0.035;
     l.exposure = 1.9 * Math.pow(E + 0.012, -0.8);
     return { sky, E };
