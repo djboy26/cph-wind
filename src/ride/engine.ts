@@ -324,7 +324,11 @@ export class RideEngine {
   /** Everything about the light follows from the hour and the forecast. */
   setWeather(w: Weather) {
     if (this.film) return; // the film's light is set once
-    this.weather = w; const l = lightAt(w); this.air.set(l, w); this.light = l; this.scene.environment = this.air.env!.texture; shared.uSkyCube.value = this.air.cube.texture;
+    this.weather = w; const l = lightAt(w); this.air.set(l, w); this.lightUp(l, w);
+  }
+  /** Puts a light that has been worked out on everything there is. */
+  protected lightUp(l: Light, w: Weather) {
+    this.light = l; this.scene.environment = this.air.env!.texture; shared.uSkyCube.value = this.air.cube.texture;
     this.sun.color.copy(l.color); this.sun.intensity = l.strength; this.sun.position.copy(l.dir.y > 0.02 ? l.dir : new THREE.Vector3(l.dir.x, 0.02, l.dir.z)); this.sun.castShadow = l.strength > 0.004;
     shared.uKeyDir.value.copy(l.dir); shared.uKey.value.copy(l.color).multiplyScalar(l.strength);
     shared.uLamps.value = l.lamps; shared.uLit.value = l.windows; shared.uWet.value = l.wet; shared.uSnow.value = l.snow; shared.uHaze.value = l.haze;

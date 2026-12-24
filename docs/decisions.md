@@ -200,3 +200,28 @@ the app cannot see a gust or a wind shift that is not in it.
 
 **Checked by** `scout.test.ts` on the real streets, and `scripts/ride/follow.mjs`, which rides with a
 moving GPS while the forecast turns: yes, no, no answer, and a wrong turn.
+
+## D10. The drawing fits itself to the phone (2026-12-24)
+
+**Problem.** DJ on his own Android phone: fine, but slow. Measured on a machine without a graphics
+card, which is slow in the same way: the page's own work is about 1 ms a picture, the rest is drawing.
+Three things made it worse than it had to be. Every change of weather or hour read one pixel back from
+the graphics chip at once, so the page stood still until everything in its queue was drawn. A view at
+rest was drawn 12 times over at full sharpness, however long that took. And the rule that eases off on
+slow machines took no notice of pictures that needed more than a quarter of a second.
+
+**Decision.** `src/ride/pace.ts` steers by measured time only, never by the name of the phone: seven
+steps from 2 pixels a point with smooth edges to 0.58 without, several at once when it is very late.
+Only the city gets softer; arrows, way and rider stay at 1.25 or better. The finer pictures at rest may
+take 0.4 s together (four at least), wait while a finger is down, and get less sharp where one takes
+over 70 ms. The sky's light is read back without waiting; the last picture stays up until it is there.
+The step found is remembered for next time. The line at the bottom of "About the wind" says how the
+phone does: seconds to open, pictures a second, step, chip.
+
+**Evidence** (same machine, phone-sized screen, before and after): first sharp picture 70 s and 18 s;
+answer to a tap on another hour 10.2 s and 1.1 s; a picture during the ride 0.9 to 1.3 s and 0.13 s.
+Not yet measured on a phone.
+
+**Also.** With location switched off the ride said "Finding your position" for ever in a browser, and
+the wrong thing in the Android app. Now it asks whether location is on, looks again by itself, and the
+Android app lets the phone offer to switch it on.

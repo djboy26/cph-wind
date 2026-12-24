@@ -39,16 +39,24 @@ void App.addListener('backButton', () => { if (!host.back()) void App.minimizeAp
 // ---- the phone's own GPS, in the shape the browser's has
 type Fix = { coords: { latitude: number; longitude: number; accuracy: number; speed: number | null; heading: number | null; altitude: number | null; altitudeAccuracy: number | null | undefined }; timestamp: number };
 const pos = (p: Fix) => p as unknown as GeolocationPosition, no = (e: unknown, code: 1 | 2) => ({ code, message: String(e), PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }) as GeolocationPositionError;
-const allowed = async () => { let p = await Geolocation.checkPermissions(); if (p.location !== 'granted' && p.coarseLocation !== 'granted') p = await Geolocation.requestPermissions({ permissions: ['location'] }); return p.location === 'granted' || p.coarseLocation === 'granted'; };
-let next = 1; const watches = new Map<number, Promise<string | null>>();
+/** Asks for leave where it is missing. With location switched off the phone answers with an error instead; then the call itself follows, and Android offers to switch it on. */
+const allowed = async () => { let p; try { p = await Geolocation.checkPermissions(); } catch { return true; } if (p.location !== 'granted' && p.coarseLocation !== 'granted') p = await Geolocation.requestPermissions({ permissions: ['location'] }); return p.location === 'granted' || p.coarseLocation === 'granted'; };
+/** The plugin's own codes: 0003 is a no from the person, the rest is a phone that cannot tell. */
+const why = (e: unknown) => no(e, /0003$/.test(String((e as { code?: string } | null)?.code)) ? 1 : 2);
+interface Watch { id: string | null; over: boolean; again?: ReturnType<typeof setTimeout> }
+let next = 1; const watches = new Map<number, Watch>();
 const gps: Geolocation_ = {
-  getCurrentPosition(ok, fail, o) { void (async () => { try { if (!(await allowed())) { fail?.(no('denied', 1)); return; } ok(pos(await Geolocation.getCurrentPosition({ enableHighAccuracy: o?.enableHighAccuracy, timeout: o?.timeout }))); } catch (e) { fail?.(no(e, 2)); } })(); },
+  getCurrentPosition(ok, fail, o) { void (async () => { try { if (!(await allowed())) { fail?.(no('denied', 1)); return; } ok(pos(await Geolocation.getCurrentPosition({ enableHighAccuracy: o?.enableHighAccuracy, timeout: o?.timeout }))); } catch (e) { fail?.(why(e)); } })(); },
   watchPosition(ok, fail, o) {
-    const id = next++;
-    watches.set(id, (async () => { try { if (!(await allowed())) { fail?.(no('denied', 1)); return null; } return await Geolocation.watchPosition({ enableHighAccuracy: true, timeout: o?.timeout, maximumAge: o?.maximumAge, minimumUpdateInterval: 1000 }, (p, e) => { if (p) ok(pos(p)); else fail?.(no(e, 2)); }); } catch (e) { fail?.(no(e, 1)); return null; } })());
-    return id;
+    const id = next++, w: Watch = { id: null, over: false }; watches.set(id, w);
+    const stop = () => { if (w.id) void Geolocation.clearWatch({ id: w.id }).catch(() => { /* gone already */ }); w.id = null; };
+    // A watch that failed is over. Look quietly every few seconds whether location is back on, and start another.
+    const failed = (e: unknown) => { if (w.over) return; const err = why(e); fail?.(err); stop(); if (err.code !== 1) { clearTimeout(w.again); w.again = setTimeout(look, 3000); } };
+    const look = () => { void Geolocation.checkPermissions().then(start, () => { if (!w.over) w.again = setTimeout(look, 3000); }); };
+    const start = () => { if (!w.over) void Geolocation.watchPosition({ enableHighAccuracy: true, timeout: o?.timeout, maximumAge: o?.maximumAge, minimumUpdateInterval: 1000 }, (p, e) => { if (w.over) return; if (p) ok(pos(p)); else failed(e); }).then((q) => { if (w.over) void Geolocation.clearWatch({ id: q }); else w.id = q; }, failed); };
+    void allowed().then((yes) => { if (yes) start(); else fail?.(no('denied', 1)); }, failed); return id;
   },
-  clearWatch(id) { void watches.get(id)?.then((q) => { if (q) void Geolocation.clearWatch({ id: q }); }); watches.delete(id); },
+  clearWatch(id) { const w = watches.get(id); if (!w) return; w.over = true; clearTimeout(w.again); if (w.id) void Geolocation.clearWatch({ id: w.id }); watches.delete(id); },
 };
 type Geolocation_ = Pick<globalThis.Geolocation, 'getCurrentPosition' | 'watchPosition' | 'clearWatch'>;
 Object.defineProperty(navigator, 'geolocation', { value: gps, configurable: true });

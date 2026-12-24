@@ -10,15 +10,17 @@ import { parkedBike, plainBike } from './bike';
 import type { TileMesh } from './cityMesh';
 import { RideEngine } from './engine';
 import { TILE_M } from './geo';
-import { beforeTone, lightAt, type Weather } from './atmosphere';
+import { beforeTone, lightAt, type Light, type Weather } from './atmosphere';
 import { plain, shared } from './materials';
 import { CityModel } from './model';
 import type { ModelMeta } from './modelMesh';
 import { pointAt, type Track } from './nav';
+import { LARGE, Pace, SMALL } from './pace';
 import { StillPicture } from './still';
 import { loadPhotos } from './surfaces';
 
 const PAINT = ['#ffffff', '#ffffff', '#c9d6e8', '#e8d9c0', '#d7e6d4', '#e6dcd6'];
+const PACE = 'medvind.pace', TOUCH = ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'keydown', 'scroll'] as const;
 /** What moves or glows on top of the city: drawn every frame, never part of the resting picture. */
 const OVER = 1;
 const LANE_STEP = 4, RIGHT = 1.7;
@@ -44,7 +46,8 @@ export class AppEngine extends RideEngine {
     super(host, { ...opts, later: true });
     this.fine = true; this.wide = 1.45; shared.uCalm.value = 0.42; this.low = opts.quality === 'low'; this.picture = new StillPicture(this.low ? 12 : 24, 4);
     this.sun.shadow.mapSize.setScalar(this.low ? 1024 : 2048); this.sun.shadow.radius = 1.2; this.renderer.shadowMap.autoUpdate = false; this.sun.layers.enableAll();
-    this.camera.layers.enableAll(); this.restPixel = Math.min(devicePixelRatio, 2.25); this.maxPixel = Math.min(devicePixelRatio, this.low ? 2 : 1.75); this.motion = this.pixel = Math.min(this.maxPixel, 1.5); this.renderer.setPixelRatio(this.pixel);
+    this.camera.layers.enableAll(); { let was: number[] = []; try { was = JSON.parse(localStorage.getItem(PACE) ?? '[]') as number[]; } catch { /* not kept here */ } const most = Math.min(devicePixelRatio, 2.25); this.tuner = new Pace(this.low ? SMALL : LARGE, was[0] ?? (this.low ? 2 : 1), was[1] ?? (this.low ? 1.75 : most), most); }
+    this.pixel = this.screenPx(this.tuner.step.px); this.picture.samples = this.tuner.step.s; this.picture.part = Math.min(1, this.tuner.step.px / this.pixel); this.renderer.setPixelRatio(this.pixel); for (const k of TOUCH) addEventListener(k, this.touch, { capture: true, passive: true });
     this.aerial = new Aerial(this.renderer, this.low, () => this.stale());
     this.model = new CityModel({ aerial: this.aerial, small: this.low, season: this.season, kit: this.kit, changed: () => { this.stale(); this.onReady(this.ready); }, onMeta: (m) => this.meet(m), onSky: (s) => { this.skyPix = { ...s, n: 1 }; } });
     this.scene.add(this.model.group);
@@ -65,7 +68,7 @@ export class AppEngine extends RideEngine {
     const make = (list: THREE.Object3D[]) => { const g = new THREE.Group(); g.add(...list); r.setRenderTarget(this.picture.stage(r)); const p = r.compileAsync(g, this.camera, this.scene); r.setRenderTarget(null); return p; };
     this.sun.castShadow = true; this.scene.environment = env.texture; const water = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.mats.water), dome = new THREE.Mesh(this.air.dome.geometry, this.air.dome.material);
     const soon = Promise.all([this.air.warm(), make([...this.model.samples(), water, dome]), this.picture.warm(r), r.compileAsync(this.streaks.mesh, this.camera, this.scene)]); this.scene.environment = null;
-    await soon; if (this.disposed) return; this.lit = true; env.dispose(); if (this.weather) this.setWeather(this.weather); this.onReady(this.ready);
+    await soon; if (this.disposed) return; while (this.weather && this.weather !== this.shone) { this.due = this.weather; await this.newLight(); if (this.disposed) return; } this.lit = true; env.dispose(); this.onReady(this.ready);
     // The street's own materials, in the quiet after the first picture, so a ride starts without a hitch.
     if (this.eyeLevel) setTimeout(() => { if (this.disposed) return; const im = (g: THREE.BufferGeometry, m: THREE.Material) => { const q = new THREE.InstancedMesh(g, m, 1); q.setColorAt(0, new THREE.Color(1, 1, 1)); q.receiveShadow = true; return q; }, one = (m: THREE.Material) => { const q = new THREE.Mesh(water.geometry, m); q.receiveShadow = true; return q; }; void make([one(this.mats.ground), one(this.mats.buildings), im(this.kit.far, this.treeMats.far), im(this.kit.wood, this.treeMats.wood), im(this.kit.spray, this.treeMats.spray)]); }, 1200);
   }
@@ -251,9 +254,21 @@ export class AppEngine extends RideEngine {
   arm(on: boolean) { this.armed = on; if (on) this.stream(); }
   get streetsReady() { const w = this.want(); let n = 0, k = 0; for (const [key, d] of w) if (d < 260) { n++; const s = this.tiles.get(key)?.state; if (s === 'shown' || s === 'gone') k++; } return n ? k / n : 1; }
 
+  /** Weather waiting for its sky, the weather the light on screen belongs to, and whether a sky is being painted. */
+  private due: Weather | null = null; private shone: Weather | null = null; private hush = false;
   override setWeather(w: Weather) {
-    if (!this.lit) { this.weather = w; this.light = lightAt(w); return; }
-    super.setWeather(w); this.sunny = this.sun.castShadow; this.sun.castShadow = true; // switching shadows off would mean a second set of shaders
+    this.weather = w; if (!this.lit) { this.light = lightAt(w); return; }
+    if (w === this.shone && !this.due) { this.lightUp(this.light!, w); return; }
+    this.due = w; if (!this.hush) void this.newLight();
+  }
+  /** Paints the newest sky. Until its light is known the last picture stays up, so nothing flashes and nothing waits. */
+  private async newLight() {
+    this.hush = true; await null; // one sky for all that changes in the same breath
+    while (this.due) { const w: Weather = this.due, l = lightAt(w); this.due = null; try { await this.air.turn(l, w); } catch { if (!this.disposed) this.air.set(l, w); } if (this.disposed) return; if (!this.due) { this.shone = w; this.lightUp(l, w); } }
+    this.hush = false;
+  }
+  protected override lightUp(light: Light, w: Weather) {
+    super.lightUp(light, w); this.sunny = this.sun.castShadow; this.sun.castShadow = true; // switching shadows off would mean a second set of shaders
     this.eyeWide = this.light!.isDark ? 1.15 : 1.5; this.eyeShade = 1.55; this.eyeDark = 0.7; if (this.light!.lamps > 0.02) this.model.lamps();
     { const l = this.light!, c = l.ground, m = Math.max(1e-6, c.r * 0.25 + c.g * 0.6 + c.b * 0.15), k = l.isDark ? 0 : 0.62 + 0.33 * w.cloud, cool = l.isDark ? 0 : 0.05 * w.cloud, f = (v: number) => Math.pow(m / Math.max(1e-6, v), k); this.picture.white.set(f(c.r) * (1 - cool), f(c.g), f(c.b) * (1 + 1.6 * cool)); this.picture.punch.value = l.isDark ? 1 : l.strength > 0.5 ? 1.1 : 1.22; } // a grey day needs a little help, as in any photograph
     // Arrows are white, or ink on snow: blue and red are kept for what the wind does to the rider.
@@ -291,20 +306,22 @@ export class AppEngine extends RideEngine {
 
   // ------------------------------------------------------------ frames
 
-  /** Pixels per screen point while things move (tuned to the machine) and when the picture rests (as fine as the screen). */
-  private maxPixel = 1; private pixel = 1; private motion = 1; private restPixel = 1; private slow = 17; private lastAt = 0; private hold = 0;
-  /** Thirty pictures a second are plenty when only the arrows breathe. */
+  /** How finely to draw, tuned to the phone while it runs (pace.ts), and how finely it is being drawn now. */
+  private readonly tuner: Pace; private openedAt = 0; private drawn = 0; private pixel = 1; private restPx = 1; private lastAt = 0; private wasMoving = false; private touched = 0;
+  /** Time the finer pictures may take together, ms. Four are the least that look right. */
+  budgetMs = 400;
+  private readonly touch = (e: Event) => { if (e.type !== 'pointermove' || (e as PointerEvent).buttons) this.touched = performance.now(); };
+  /** No picture when none is needed: thirty a second are plenty when only the arrows breathe, fewer when the phone is slow or nobody has touched it for a while. */
   protected override resting(now: number) {
-    const gap = now - this.lastAt; if (this.mode === 'overview' && this.picture.done && this.restS > 0.6 && !this.fly && gap < 30) return true;
-    this.lastAt = now; if (gap < 250 && this.ready >= 1 && (this.mode === 'ride' || this.restS === 0)) this.tuneTo(gap); return false;
+    if (this.hush && this.lit) return true; const gap = now - this.lastAt, calm = this.mode === 'overview' && this.restS > 0.6 && !this.fly, P = this.tuner;
+    if (calm && this.picture.done && gap < (now - this.touched > 30000 ? 64 : P.slow ? 48 : 30)) return true;
+    this.lastAt = now; const moving = this.ready >= 1 && (this.mode === 'ride' || this.restS === 0); if (moving && this.wasMoving && P.moved(gap)) this.keepPace(); this.wasMoving = moving; return false;
   }
-  /** Fewer pixels when frames come late, more when there is time to spare. Never more than twice in a few seconds. */
-  private tuneTo(gap: number) {
-    this.slow += (gap - this.slow) * 0.06; if ((this.hold -= gap) > 0) return; const min = this.low ? 0.85 : 0.75;
-    if (this.slow > 24 && this.motion > min) { this.motion = Math.max(min, this.motion * 0.86); this.hold = 1500; this.ceil = this.motion * 1.08; }
-    else if (this.slow < 17.4 && this.motion < Math.min(this.maxPixel, this.ceil)) { this.motion = Math.min(this.maxPixel, this.ceil, this.motion * 1.1); this.hold = 3000; }
-  }
-  private ceil = 9;
+  /** The screen itself never gets coarser than this while things move: arrows, way and rider cost little and must stay crisp. */
+  private screenPx(px: number) { return Math.min(devicePixelRatio, Math.max(1.25, px)); }
+  private keepPace() { try { localStorage.setItem(PACE, JSON.stringify([this.tuner.at, +this.tuner.rest.toFixed(2)])); } catch { /* not kept, then */ } }
+  /** For the line about this phone in the app: pictures a second while moving, how finely, and on what. */
+  get thisPhone() { const gl = this.renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'), P = this.tuner; return { openS: this.openedAt / 1000, fps: P.seen ? Math.round(1000 / P.seen) : 0, step: P.at + 1, of: P.steps.length, rest: P.rest, chip: String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) }; }
   private setPixel(p: number) { if (Math.abs(p - this.pixel) < 0.01) return; this.pixel = p; this.renderer.setPixelRatio(p); this.picture.stale(); }
   protected override resize() { super.resize(); this.picture?.stale(); this.dirtyS = 0; }
 
@@ -320,22 +337,26 @@ export class AppEngine extends RideEngine {
   }
 
   protected override paint(dt: number) {
-    if (!this.lit) return; this.cloudEvery = this.mode === 'ride' ? 6 : 1e9; const r = this.renderer, c = this.camera; c.far = this.mode === 'ride' ? 9000 : 90000; this.point(); if (this.tick % 7 === 0) this.model.thin(c.position, this.low ? 0.55 : 1);
+    if (!this.lit || this.hush) return; this.cloudEvery = this.mode === 'ride' && this.eyeLevel ? 6 : 1e9; const r = this.renderer, c = this.camera; c.far = this.mode === 'ride' ? 9000 : 90000; this.point(); if (this.tick % 7 === 0) this.model.thin(c.position, this.low ? 0.55 : 1);
     const up = THREE.MathUtils.clamp((c.position.y - 60) / 500, 0, 1); shared.uHaze.value = Math.min(this.light!.haze * THREE.MathUtils.lerp(1, 0.16, up), 0.08 / Math.max(300, c.position.y) + (1 - up)); // never so much that the city drowns in it from far up
     shared.uFar.value.set(Math.max(THREE.MathUtils.lerp(6000, 9000, up), c.position.y * 2.2), Math.max(THREE.MathUtils.lerp(14500, 30000, up), c.position.y * 5));
     c.updateMatrixWorld(); const moved = !same(this.eye, c.matrixWorld) || !same(this.lens, c.projectionMatrix); this.eye.copy(c.matrixWorld); this.lens.copy(c.projectionMatrix);
     if (moved) { this.restS = 0; this.picture.stale(); } else this.restS += dt; this.dirtyS += dt;
     for (const [, a] of this.arrows) if (!a.mesh.layers.isEnabled(OVER) || a.mesh.layers.isEnabled(0)) a.mesh.layers.set(OVER);
     const still = this.mode === 'overview' && this.blend >= 1 && this.restS > 0.12 && this.dirtyS > 0.12 && this.ready >= 1;
-    const was = this.pixel; this.setPixel(still && this.restS > 0.3 ? this.restPixel : still ? this.pixel : this.motion);
-    if (still && !this.picture.done) { this.model.pass(this.picture.n + 1); this.picture.pass(r, this.scene, c, this.sun, this.sunny); this.model.pass(0); }
-    if (!still || this.pixel !== was) { r.shadowMap.needsUpdate = this.sunny && (this.mode === 'overview' || !this.low || this.tick % 2 === 0); this.picture.city(r, this.scene, c); }
+    if (!this.openedAt && this.ready >= 1 && ++this.drawn > 2) this.openedAt = performance.now(); const P = this.tuner, step = P.step; if (!still) this.restPx = P.rest; this.setPixel(still && this.restS > 0.3 ? this.restPx : still ? this.pixel : this.screenPx(step.px)); if (!still) { this.picture.samples = step.s; this.picture.part = Math.min(1, step.px / this.pixel); }
+    // The finer pictures wait while a finger is down: the phone is needed for what the person is doing.
+    if (still && !this.picture.done && performance.now() - this.touched > 250) {
+      this.model.pass(this.picture.n + 1); this.picture.pass(r, this.scene, c, this.sun, this.sunny); this.model.pass(0); const { n, spent } = this.picture;
+      if (n >= 4 && spent > this.budgetMs) this.picture.settle(); if (this.picture.done && n > 1) { P.rested(n - 1, spent); this.keepPace(); }
+    }
+    if (!still) { r.shadowMap.needsUpdate = this.sunny && (this.mode === 'overview' || !this.low || this.tick % (P.slow ? 4 : 2) === 0); this.picture.city(r, this.scene, c); }
     this.picture.show(r); r.autoClear = false; c.layers.set(OVER); r.render(this.scene, c); c.layers.enableAll(); r.autoClear = true;
   }
 
   /** For the measuring script. */
   override probe() { const p = super.probe(); return { ...p, tiles: this.ready >= 1 ? 2 : 0, of: 2, shown: this.eyeLevel ? [...this.tiles.values()].filter((t) => t.state === 'shown').length : this.aerial.shown, still: this.picture.n, pixel: this.pixel }; }
-  override dispose() { this.aerial.dispose(); this.model.dispose(); this.picture.free(); super.dispose(); }
+  override dispose() { for (const k of TOUCH) removeEventListener(k, this.touch, { capture: true }); this.aerial.dispose(); this.model.dispose(); this.picture.free(); super.dispose(); }
 }
 
 const same = (a: THREE.Matrix4, b: THREE.Matrix4) => { for (let i = 0; i < 16; i++) if (Math.abs(a.elements[i] - b.elements[i]) > 1e-6 * (1 + Math.abs(b.elements[i]))) return false; return true; };

@@ -26,7 +26,7 @@ export function putOn(t: Pick<Track, 'pts' | 's' | 'lengthM'>, x: number, z: num
 const OFF_M = 45, OFF_FIXES = 4, FAR_M = 600;
 
 export function useFollow(o: { on: boolean; track: Track | null; engine: RefObject<AppEngine | null>; onLost: (s: { lat: number; lon: number }) => void; onDenied: () => void }) {
-  const [state, setState] = useState<'off' | 'wait' | 'on' | 'lost' | 'far'>('off'), latest = useRef(o), was = useRef<number | null>(null), off = useRef(0);
+  const [state, setState] = useState<'off' | 'wait' | 'blind' | 'on' | 'lost' | 'far'>('off'), latest = useRef(o), was = useRef<number | null>(null), off = useRef(0);
   useEffect(() => { latest.current = o; });
   useEffect(() => { was.current = null; off.current = 0; }, [o.track]);
   useEffect(() => {
@@ -38,7 +38,7 @@ export function useFollow(o: { on: boolean; track: Track | null; engine: RefObje
       const p = putOn(track, x, z, was.current); if (p.off > FAR_M && was.current === null) { setState('far'); return; }
       if (p.off > OFF_M + g.coords.accuracy * 0.5) { if (++off.current >= OFF_FIXES) { off.current = 0; setState('lost'); onLost({ lat: g.coords.latitude, lon: g.coords.longitude }); } return; }
       off.current = 0; if (was.current === null) e.seek(p.d); was.current = p.d; e.live = { d: p.d, v }; setState('on');
-    }, (err) => { if (err.code === err.PERMISSION_DENIED) latest.current.onDenied(); }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
+    }, (err) => { if (err.code === err.PERMISSION_DENIED) latest.current.onDenied(); else if (was.current === null) setState('blind'); }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
     if (id === undefined) latest.current.onDenied();
     return () => { gone = true; if (id !== undefined) navigator.geolocation.clearWatch(id); document.removeEventListener('visibilitychange', awake); void lock?.release(); setState('off'); };
   }, [o.on]);
