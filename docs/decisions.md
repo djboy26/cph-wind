@@ -180,3 +180,74 @@ Single street pieces scatter widely around the average in the simulation (standa
 0.8 of the roof wind along the street): the formula is right for a kind of street, not for a corner.
 It is still not checked against an anemometer in a Copenhagen street. The simulation is in
 `scripts/wind/`, with two traps written down in `lbm.py`.
+
+## D9. During a ride the app asks, it does not reroute (2026-12-24)
+
+**Problem.** The ways were compared before the ride only. When the forecast changed during a ride, the
+app planned again from the original start, not from the rider, and could swap the line without a word.
+
+**Decision.** The way being ridden belongs to the rider: a new forecast changes the wind on it, never
+its streets. Every minute, and whenever the forecast changes, the rest of the way is set against the
+best way from 80 m (or 15 s) ahead, under the same wind (`src/app/scout.ts`). If changing over saves a
+minute or more, a card asks: switch or stay. No answer means stay. Savings the rider has already turned
+down, by choosing another way at the start or by staying, are not brought up again unless they grow by
+a minute. Leaving the way still plans a new one from the rider's place at once.
+
+**How often it asks.** Seldom, and that is right. On 63 trips of 3 to 14 km, a quarter of the way in,
+starting on the best way at 8 m/s: never while the wind held or turned 30°, on 2 when it turned 60°,
+on 3 when it turned 90°; on 5 at 12 m/s turning 45°. The forecast is hourly and for the whole city, so
+the app cannot see a gust or a wind shift that is not in it.
+
+**Checked by** `scout.test.ts` on the real streets, and `scripts/ride/follow.mjs`, which rides with a
+moving GPS while the forecast turns: yes, no, no answer, and a wrong turn.
+
+## D10. The drawing fits itself to the phone (2026-12-24)
+
+**Problem.** DJ on his own Android phone: fine, but slow. Measured on a machine without a graphics
+card, which is slow in the same way: the page's own work is about 1 ms a picture, the rest is drawing.
+Three things made it worse than it had to be. Every change of weather or hour read one pixel back from
+the graphics chip at once, so the page stood still until everything in its queue was drawn. A view at
+rest was drawn 12 times over at full sharpness, however long that took. And the rule that eases off on
+slow machines took no notice of pictures that needed more than a quarter of a second.
+
+**Decision.** `src/ride/pace.ts` steers by measured time only, never by the name of the phone: seven
+steps from 2 pixels a point with smooth edges to 0.58 without, several at once when it is very late.
+Only the city gets softer; arrows, way and rider stay at 1.25 or better. The finer pictures at rest may
+take 0.4 s together (four at least), wait while a finger is down, and get less sharp where one takes
+over 70 ms. The sky's light is read back without waiting; the last picture stays up until it is there.
+The step found is remembered for next time. The line at the bottom of "About the wind" says how the
+phone does: seconds to open, pictures a second, step, chip.
+
+**Evidence** (same machine, phone-sized screen, before and after): first sharp picture 70 s and 18 s;
+answer to a tap on another hour 10.2 s and 1.1 s; a picture during the ride 0.9 to 1.3 s and 0.13 s.
+Not yet measured on a phone.
+
+**Also.** With location switched off the ride said "Finding your position" for ever in a browser, and
+the wrong thing in the Android app. Now it asks whether location is on, looks again by itself, and the
+Android app lets the phone offer to switch it on.
+
+## D11. A sharper city, and a setting for the best picture (2026-12-24)
+
+**Problem.** DJ, with the city at closest zoom on his laptop: "looks off and a bit dull and low q". Four
+faults: steep roofs were smears (a photo from straight above has seen only their edge), the photo was
+packed at half its sharpness, every wall wore the same grid of windows, and grey days came out grey.
+
+**Decision.**
+- *Photo.* `scripts/geo/photo.py` works from the original at 25 cm and writes two sets: `a/` at 50 cm
+  for everybody, `b/` at 25 cm (48 MB) for what is nearest, on laptops and with the best picture. Its
+  own shade is taken out more gently: no glowing roof edges, colour kept.
+- *Walls.* Whole storeys between plinth and cornice, windows spread evenly over each wall
+  (`alongWalls` in `modelMesh.ts`), long blocks split into houses with their own paint, shops at the
+  street. These are drawn from the building's outline and height. They are not photographs: which house
+  is red or yellow is a guess in Copenhagen's usual colours.
+- *Steep roofs* (over 50°) take their colour from the photo and get courses of tile and dormers, also guessed.
+- *Light.* Grey days are printed up to 16 % lighter; arrows get a darker edge in bright sun.
+- *Setting.* "Picture: Automatic / Best possible" in "About the wind". Best uses the laptop's version of
+  the city on a phone and is never softer than 1.4 pixels a point. D10's rules still steer Automatic.
+
+**Cost** (same machine without a graphics card, before and after): city picture 817 and 714 ms at 1.5 px,
+ride picture 38 and 45 ms at the lightest step, so no slower within what the machine can tell. The phone app
+grows from 42 to 94 MB unpacked because `b/` travels with it.
+
+**Also.** The About panel was taller than a small phone and its Close button could not be reached. It
+scrolls now, settings first. Without smooth edges bare trees turned into black blots; they are thinned out by the dot instead.

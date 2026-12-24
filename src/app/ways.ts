@@ -14,7 +14,7 @@ export interface HourTime { timeS: number; deltaS: number; headMs: number }
 export interface Ask { start: LL; end: LL; wind: Wind; hours: Wind[]; params: CyclingParams }
 
 /** The street that carries most of what this way does not share with the others; its longest street when they share everything. */
-function viaOf(all: RouteOption[], k: number, nameOf: Map<string, string>): string {
+export function viaOf(all: RouteOption[], k: number, nameOf: Map<string, string>): string {
   const key = (r: RouteOption, i: number) => `${Math.min(r.path.nodes[i], r.path.nodes[i + 1])}-${Math.max(r.path.nodes[i], r.path.nodes[i + 1])}`, others = new Set(all.flatMap((r, q) => (q === k ? [] : r.path.edges.map((_, i) => key(r, i)))));
   const own = new Map<string, number>(), any = new Map<string, number>(); all[k].path.edges.forEach((e, i) => { const n = nameOf.get(String(e.wayId)); if (!n) return; any.set(n, (any.get(n) ?? 0) + e.lengthM); if (!others.has(key(all[k], i))) own.set(n, (own.get(n) ?? 0) + e.lengthM); });
   const top = (m: Map<string, number>) => [...m].sort((a, b) => b[1] - a[1])[0]; const o = top(own), a = top(any); return o && o[1] > 120 ? o[0] : a?.[0] ?? '';

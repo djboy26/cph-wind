@@ -180,7 +180,11 @@ export class Atmosphere {
   }
 
   /** Repaints the sky for a moment and its weather, and fills in the exposure. */
-  set(l: Light, w: Weather) {
+  set(l: Light, w: Weather) { this.repaint(l, w); const px = new Float32Array(4); this.renderer.readRenderTargetPixels(this.probeRT, 1, 1, 1, 1, px); return this.expose(l, px); }
+  /** The same, but the page goes on while the graphics chip works: reading at once would make it wait for everything still in the queue. */
+  async turn(l: Light, w: Weather) { this.repaint(l, w); const px = new Float32Array(4); await this.renderer.readRenderTargetPixelsAsync(this.probeRT, 1, 1, 1, 1, px); return this.expose(l, px); }
+
+  private repaint(l: Light, w: Weather) {
     const s = toDir(l.sun), m = toDir(l.moon), a = this.airMat.uniforms, u = this.skyMat.uniforms;
     a.uSun.value.copy(s); a.uMoon.value.copy(m); a.uMoonE.value = l.moon.altitudeDeg > -2 ? 0.05 * l.moon.lit * l.moon.lit * l.lamps : 0;
     u.uSun.value.copy(s); u.uMoon.value.copy(m); u.uMoonLit.value = l.moon.altitudeDeg > -1 ? l.moon.lit : 0;
@@ -190,7 +194,10 @@ export class Atmosphere {
     const r = this.renderer, tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping;
     new THREE.CubeCamera(0.1, 10, this.air).update(r, this.airScene);
     this.refresh();
-    r.setRenderTarget(this.probeRT); r.render(this.probeScene, this.probeCam); const px = new Float32Array(4); r.readRenderTargetPixels(this.probeRT, 1, 1, 1, 1, px); r.setRenderTarget(null); r.toneMapping = tm;
+    r.setRenderTarget(this.probeRT); r.render(this.probeScene, this.probeCam); r.setRenderTarget(null); r.toneMapping = tm;
+  }
+
+  private expose(l: Light, px: Float32Array) {
     // Exposure the way an eye does it: most of the way toward a normal picture, never all of it.
     const sky = px[0] * 0.25 + px[1] * 0.6 + px[2] * 0.15, sunlit = l.strength * (l.color.r * 0.25 + l.color.g * 0.6 + l.color.b * 0.15) * Math.max(0.12, l.dir.y);
     l.ground.copy(l.color).multiplyScalar(l.strength * THREE.MathUtils.lerp(Math.max(0.12, l.dir.y), 0.6, Math.min(1, l.strength / SUN_E))); // in clear low sun the walls that face it matter more than the ground

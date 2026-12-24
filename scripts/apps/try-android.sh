@@ -27,6 +27,10 @@ adb shell input keyevent BACK; sleep 6; shot 6-back-from-ride
 for p in FINE COARSE; do adb shell pm grant $APP android.permission.ACCESS_${p}_LOCATION; done
 adb emu geo fix 12.53815 55.70012 >/dev/null; port; node scripts/apps/ask.mjs press "Ride along|Kør med"
 for i in 0 0 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19; do adb emu geo fix "$(python3 -c "print(12.53815+$i*.0004)")" "$(python3 -c "print(55.70012-$i*.00021)")" >/dev/null; sleep 3; done; shot 7-ride-along
+adb shell input keyevent BACK; sleep 5
+# The same with location switched off: Android should offer to switch it on, and the app should say what is missing.
+adb shell cmd location set-location-enabled false; sleep 2; port; node scripts/apps/ask.mjs press "Ride along|Kør med"; sleep 14; shot 8-location-off; adb shell input keyevent BACK; sleep 6; shot 9-still-off
+adb shell cmd location set-location-enabled true; for i in 0 0 1 1 2 2 3 3; do adb emu geo fix "$(python3 -c "print(12.53815+$i*.0004)")" "$(python3 -c "print(55.70012-$i*.00021)")" >/dev/null; sleep 3; done; shot 10-location-on
 adb shell input keyevent BACK; sleep 5; ask drawing
 adb logcat -d > "$OUT/log.txt"; adb logcat -d | grep -E "Capacitor/Console|chromium.*(ERROR|CONSOLE)|FATAL|AndroidRuntime" | grep -v "GPU stall\|Cronet\|cronet" | tail -n 40
 adb shell pidof $APP >/dev/null || { echo "The app is not running any more"; exit 1; }
