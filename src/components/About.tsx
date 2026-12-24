@@ -1,6 +1,7 @@
 // src/components/About.tsx
 // Methodology + attribution modal (controlled; trigger lives in the top bar).
 
+import { memo } from "react";
 import { glass, COLORS, FONT, label } from "./ui";
 import { Icon } from "./Icon";
 
@@ -8,7 +9,7 @@ const link: React.CSSProperties = { color: COLORS.accent, textDecoration: "none"
 const section: React.CSSProperties = { ...label, display: "block", marginTop: 20, marginBottom: 8 };
 const para: React.CSSProperties = { margin: "0 0 10px", color: COLORS.dim };
 
-export default function About({ open, onClose }: { open: boolean; onClose: () => void }) {
+function About({ open, onClose }: { open: boolean; onClose: () => void }) {
   if (!open) return null;
 
   return (
@@ -70,27 +71,30 @@ export default function About({ open, onClose }: { open: boolean; onClose: () =>
         <div style={section}>How the wind is calculated</div>
         <p style={para}>
           The regional wind comes from MET Norway (yr.no) and refreshes every 10&nbsp;minutes. For each
-          street we take its width and the height of the buildings on either side, read from OpenStreetMap.
+          street we take its width from OpenStreetMap and the height of the buildings on either side: laser-measured
+          from the air in and around the inner city, estimated from the measured ones further out.
         </p>
         <p style={para}>
-          An urban canyon model (Soulhac et al., 2008) then channels that wind down the street: wind
-          flowing along the street speeds up, wind across it dies down, and in a deep street it turns back
-          on itself near the ground. Arrows stay on the carriageway and
+          An urban canyon model then turns that wind to follow the street and takes some of it away: the
+          deeper the street, the more shelter. Wind across a street rolls over and comes back along the
+          ground the other way. Bridges and harbour fronts get the full wind. Arrows stay on the carriageway and
           are coloured by a cyclist wind scale. Tap a street to see its head or tailwind.
         </p>
 
         <div style={section}>Accuracy</div>
         <p style={para}>
           The regional input is checked every hour against real observations from DMI stations and
-          Copenhagen Airport (METAR). The per-street values are a model, not a measurement. True
+          Copenhagen Airport (METAR). The per-street values are a model, not a measurement: right on average for a kind of street,
+          while a single corner or gateway can be calmer or windier. True
           street level wind would need an anemometer on the spot.
         </p>
 
         <div style={section}>Data &amp; attribution</div>
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: COLORS.dim, lineHeight: 1.7 }}>
           <li>Roads &amp; buildings: © <a style={link} href="https://openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> (ODbL)</li>
+          <li>Building heights: contains data from Klimadatastyrelsen, Danmarks Højdemodel, fetched December 2026 and processed (CC BY 4.0)</li>
           <li>Weather: <a style={link} href="https://api.met.no/" target="_blank" rel="noreferrer">MET Norway</a> (CC BY 4.0); validation <a style={link} href="https://www.dmi.dk/" target="_blank" rel="noreferrer">DMI</a></li>
-          <li>Basemap: © <a style={link} href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a></li>
+          <li>Basemap: <a style={link} href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a>, © <a style={link} href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a>, data from <a style={link} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></li>
           <li>Engine: <a style={link} href="https://maplibre.org/" target="_blank" rel="noreferrer">MapLibre GL</a> · <a style={link} href="https://deck.gl/" target="_blank" rel="noreferrer">deck.gl</a></li>
         </ul>
 
@@ -101,3 +105,6 @@ export default function About({ open, onClose }: { open: boolean; onClose: () =>
     </div>
   );
 }
+
+// Memoised: the map re-renders the app on every pan frame; this only re-renders when its props change.
+export default memo(About);

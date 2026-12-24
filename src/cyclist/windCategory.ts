@@ -37,20 +37,13 @@ export interface WindBand {
 // real data. Do NOT recalibrate these against a modelled wind distribution; a synthetic
 // climate is what produced the previous, dead scale.
 //
-// 0.60 is the reference: URBAN_BL_CORRECTION with no canyon, i.e. an open street. Every
-// segment on the lambda < 0.1 early return lands exactly there. Below 0.60 the canyon is
-// blocking wind; above it the canyon is channelling wind along the street — the physical
-// story the app has always claimed and never shown.
-//
-// Open is deliberately the narrowest band, 0.595–0.605. That value is a POINT MASS, not a
-// spread: 24.2% of the shipped network sits at exactly 0.600, so a wide Open band swallows
-// the map (0.58–0.63 measured 37.8%) while adding almost nothing but that one spike. The
-// band must straddle 0.600 and must never be cut through it, so the only way to give the
-// other five bands room is to keep it tight. Measured shares over the shipped tiles pooled
-// across 24 wind directions:
-//
-//   Deeply sheltered  9.7%   Sheltered 21.7%   Partly sheltered 17.7%
-//   Open             26.6%   Channelled 15.4%  Strongly channelled 9.0%
+// 0.60 is the reference: URBAN_BL_CORRECTION with no walls, i.e. a bridge or a harbour front. A
+// quarter of the shipped network (25.4 %) sits exactly there, a POINT MASS, so the Open band starts
+// just under it and must never be cut through it. Everything with walls lies below: since
+// December 2026 a street never has more wind than open ground (docs/decisions.md D8), so the two
+// "channelled" bands that used to sit above 0.60 are gone and the five bands below it share the
+// range. Their cuts are the 15, 30, 45 and 60 % points of the shipped tiles pooled over 24 wind
+// directions, so each colour is on about one street in seven.
 //
 // One-hue ordinal ramp: indigo, OKLab lightness 0.661→0.280 in even steps. Wind strength
 // is an ordered magnitude, so the scale carries its order in lightness rather than touring
@@ -71,12 +64,12 @@ export interface WindBand {
 // Indigo also stays clear of the basemap, which spends teal on water and green on parks.
 // Adjacent ΔE 7.7, carried on lightness — the channel colour blindness leaves intact.
 export const WIND_BANDS: WindBand[] = [
-  { key: "deeply_sheltered", label: "Deeply sheltered", minRatio: 0, maxRatio: 0.35, color: [130, 142, 202], blurb: "Buildings block almost all of today's wind." },
-  { key: "sheltered", label: "Sheltered", minRatio: 0.35, maxRatio: 0.5, color: [106, 118, 185], blurb: "Well shielded; you will barely feel it." },
-  { key: "partly_sheltered", label: "Partly sheltered", minRatio: 0.5, maxRatio: 0.595, color: [83, 94, 168], blurb: "Some shelter from the buildings." },
-  { key: "open", label: "Open", minRatio: 0.595, maxRatio: 0.605, color: [62, 70, 150], blurb: "About the open-air wind at street level." },
-  { key: "channelled", label: "Channelled", minRatio: 0.605, maxRatio: 0.66, color: [43, 45, 133], blurb: "The street funnels wind along its axis." },
-  { key: "strongly_channelled", label: "Strongly channelled", minRatio: 0.66, maxRatio: Infinity, color: [27, 15, 115], blurb: "Buildings accelerate the wind down this street." },
+  { key: "deeply_sheltered", label: "Deeply sheltered", minRatio: 0, maxRatio: 0.22, color: [130, 142, 202], blurb: "The houses keep almost all of the wind out." },
+  { key: "sheltered", label: "Sheltered", minRatio: 0.22, maxRatio: 0.32, color: [106, 118, 185], blurb: "About half of what blows in the open, or less." },
+  { key: "partly_sheltered", label: "Partly sheltered", minRatio: 0.32, maxRatio: 0.4, color: [83, 94, 168], blurb: "The houses take a good part of the wind." },
+  { key: "lightly_sheltered", label: "Lightly sheltered", minRatio: 0.4, maxRatio: 0.47, color: [62, 70, 150], blurb: "Some shelter from the houses." },
+  { key: "nearly_open", label: "Nearly open", minRatio: 0.47, maxRatio: 0.595, color: [43, 45, 133], blurb: "Little stands in the way of the wind." },
+  { key: "open", label: "Open", minRatio: 0.595, maxRatio: Infinity, color: [27, 15, 115], blurb: "No walls: bridges, harbour fronts and open roads get the full wind." },
 ];
 
 /**
@@ -88,8 +81,7 @@ export const OPEN_STREET_RATIO = 0.6;
 /**
  * How much of the ambient wind reaches this street, as street / ambient.
  *
- * Below OPEN_STREET_RATIO the canyon is blocking wind; above it the canyon is
- * channelling wind along the street axis. Guarded at a near-calm ambient, where the
+ * OPEN_STREET_RATIO is open ground; walls only ever take wind away from that. Guarded at a near-calm ambient, where the
  * quotient is meaningless and unbounded: a becalmed city is uniformly open, not
  * uniformly sheltered, so it reports the open-street reference.
  */
@@ -101,7 +93,7 @@ export function shelterRatio(streetSpeedMs: number, ambientSpeedMs: number): num
 
 /**
  * Shelter band for a ratio from shelterRatio() — NOT a speed in m/s. Handing this a
- * raw speed reads as "strongly channelled" for anything above 0.7 and fails silently,
+ * raw speed reads as "open" for anything above 0.6 and fails silently,
  * so every call site pairs it with shelterRatio().
  */
 export function windBand(ratio: number): WindBand {
@@ -113,6 +105,11 @@ export function windBand(ratio: number): WindBand {
 /** Discrete band color for the map arrows, from a shelter ratio. */
 export function windBandColor(ratio: number): RGB {
   return windBand(ratio).color;
+}
+
+/** Index of the shelter band for a ratio (0 = deeply sheltered … 5 = open). */
+export function windBandIndex(ratio: number): number {
+  return WIND_BANDS.indexOf(windBand(ratio));
 }
 
 // ---------------- Route impact (head / tail / cross) ----------------

@@ -6,12 +6,15 @@
 import { canyonModifiedWind, type CanyonGeometry, type Wind } from '../math';
 import { aStar, alternativeRoutes, type RoutePath } from './pathfind';
 import type { Edge, RoutingGraph } from './graph';
+import { effectiveSpeed } from '../cyclist/speed';
 
 export interface CyclingParams {
   /** Calm-air cycling speed, m/s (default 5 ≈ 18 km/h). */
   baseSpeedMs: number;
-  /** Speed lost per m/s of headwind (gained per m/s of tailwind). */
-  windSensitivity: number;
+  /** Drag area of rider and bike, m²: how hard the wind can push. */
+  cdA: number;
+  /** An e-bike: a motor holds the cruising speed as long as 250 W is enough. */
+  assisted: boolean;
   /** Effective-speed clamps, m/s. */
   minSpeedMs: number;
   maxSpeedMs: number;
@@ -21,12 +24,8 @@ export interface CyclingParams {
 
 export const DEFAULT_PARAMS: CyclingParams = {
   baseSpeedMs: 5,
-  // Speed lost per m/s of headwind. Derived by holding rider power constant in
-  //     P = ½·ρ·C_dA·(v + w)²·v + C_rr·m·g·v
-  // at 18 km/h with C_dA 0.40 m² and 90 kg (rider + commuter bike, C_rr 0.005):
-  // the first m/s of headwind costs 0.52 m/s of ground speed, and the mean cost
-  // out to 3 m/s of headwind is ≈0.49. 0.5 sits between the two.
-  windSensitivity: 0.5,
+  cdA: 0.4,
+  assisted: false,
   minSpeedMs: 1.2,
   maxSpeedMs: 8.5,
   // A gentle but noticeable headwind. At 2 m/s this almost never triggered on a
@@ -47,12 +46,6 @@ export function edgeHeadwind(edge: Edge, wind: Wind): number {
   const travel = ((w.directionDeg + 180) % 360) * DEG;
   const street = edge.bearingDeg * DEG;
   return -(w.speedMs * Math.sin(travel) * Math.sin(street) + w.speedMs * Math.cos(travel) * Math.cos(street));
-}
-
-/** Effective cycling speed into a given headwind, m/s (clamped). */
-export function effectiveSpeed(headwindMs: number, p: CyclingParams): number {
-  const v = p.baseSpeedMs - p.windSensitivity * headwindMs;
-  return Math.max(p.minSpeedMs, Math.min(p.maxSpeedMs, v));
 }
 
 /** Wind-adjusted travel time for an edge, seconds. */

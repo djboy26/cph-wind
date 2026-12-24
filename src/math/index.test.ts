@@ -9,6 +9,8 @@ import {
   computeSegmentLanes,
   computeSegmentCenterWind,
   canyonModifiedWind,
+  alongFactor,
+  crossFactor,
   type SegmentInput,
   type CanyonGeometry,
 } from './index';
@@ -162,13 +164,12 @@ describe('computeSegmentLanes', () => {
       canyonH: 18,
     });
     const lanes = computeSegmentLanes(seg, { speedMs: 10, directionDeg: 90 });
-    // The two walls give the two edge lanes different local λ (1.53 and 0.47), so their
-    // flow vectors differ. Compared as vectors, not speeds: since Step 8 the deep side's
-    // cross flow is reversed, so the speeds can agree while the directions oppose.
+    // The two walls give the two edge lanes different local λ (1.53 and 0.47), so
+    // their flow vectors differ, though both roll back across the street.
     const vec = (l: (typeof lanes)[number]) => [l.speedMs * Math.sin(l.flowDeg * DEG), l.speedMs * Math.cos(l.flowDeg * DEG)];
     const [ax, ay] = vec(lanes[0]);
     const [bx, by] = vec(lanes[4]);
-    expect(Math.hypot(ax - bx, ay - by)).toBeGreaterThan(0.5);
+    expect(Math.hypot(ax - bx, ay - by)).toBeGreaterThan(0.3);
   });
 
   it('open field (no buildings): returns the boundary-layer-reduced ambient', () => {
@@ -236,44 +237,49 @@ describe('canyonModifiedWind — energy budget', () => {
 });
 
 describe('canyonModifiedWind — boundary layer', () => {
-  // An aligned street: bearing 0 (N-S) with the wind coming from the north, so
-  // the whole vector is along-canyon and the along factor acts undiluted.
-  // λ = 0.34 is the measured Copenhagen median. alongFactor = 1 + 0.3 × 0.34
-  // = 1.102, so the answer is 3.9 × 0.6 × 1.102 = 2.579 m/s. Before the fix this
-  // returned 3.9 × 1.102 = 4.298 m/s — above the ambient it was given.
-  it('scales an aligned median canyon to 2.58 m/s, not 4.30', () => {
-    const out = canyonModifiedWind(
-      0,
-      { heightM: 6.8, widthM: 20 },
-      { speedMs: 3.9, directionDeg: 0 },
-    );
-    expect(out.speedMs).toBeCloseTo(2.58, 2);
-    expect(Math.abs(out.speedMs - 2.58)).toBeLessThanOrEqual(0.01);
-    expect(out.speedMs).not.toBeCloseTo(4.3, 1); // the pre-fix value
+  // An aligned street: bearing 0 (N-S) with the wind coming from the north, so the whole vector
+  // is along the street and the along factor acts undiluted. λ = 0.34 is the Copenhagen median:
+  // 0.35 + 0.65·exp(−2.5 × 0.34) = 0.628, so the answer is 3.9 × 0.6 × 0.628 = 1.469 m/s. Before
+  // D8 it was 2.58, more than over open ground (2.34).
+  it('gives an aligned median street 1.47 m/s, less than open ground', () => {
+    const out = canyonModifiedWind(0, { heightM: 6.8, widthM: 20 }, { speedMs: 3.9, directionDeg: 0 });
+    expect(out.speedMs).toBeCloseTo(1.469, 3);
+    expect(out.speedMs).toBeLessThan(streetLevelWind(3.9));
   });
 
-  it('reduces on the λ < 0.1 early-return path instead of returning raw ambient', () => {
+  it('the deeper the street, the less wind along it, with no jump anywhere', () => {
+    let prev = streetLevelWind(8);
+    for (let l = 0.01; l < 3; l += 0.01) {
+      const v = canyonModifiedWind(0, { heightM: l * 20, widthM: 20 }, { speedMs: 8, directionDeg: 0 }).speedMs;
+      expect(v).toBeLessThan(prev); expect(prev - v).toBeLessThan(0.1); prev = v;
+    }
+  });
+
+  // The street speed OSPM uses at 2 m: ln(2/0.6)/ln(H/0.6) of the roof wind; the roof wind measured
+  // over Jagtvej and H.C. Andersens Boulevard is 0.68 to 0.78 of the city forecast (D8).
+  it('stays within a third of the street speed OSPM uses, at Jagtvej and Bredgade', () => {
+    for (const [H, W] of [[18, 25], [15, 15]]) {
+      const ospm = 0.73 * (Math.log(2 / 0.6) / Math.log(H / 0.6)), ours = 0.6 * alongFactor(H / W);
+      expect(Math.abs(ours / ospm - 1), `${H} × ${W} m: ${ours.toFixed(2)} against ${ospm.toFixed(2)}`).toBeLessThan(0.34);
+    }
+  });
+
+  it('brings the wind down to rider height where there are no walls', () => {
     const ambient = { speedMs: 7, directionDeg: 215, gustMs: 12 };
-    // widthM 100 / heightM 4 gives λ = 0.04: wide enough that no canyon transform
-    // applies, which is ~16% of central segments.
-    const out = canyonModifiedWind(35, { heightM: 4, widthM: 100 }, ambient);
+    const out = canyonModifiedWind(35, { heightM: 0, widthM: 100 }, ambient);
     expect(out.speedMs).toBeCloseTo(4.2, 6); // 7 × 0.6, not 7
     expect(out.speedMs).not.toBeCloseTo(ambient.speedMs, 1);
-    expect(out.directionDeg).toBeCloseTo(215, 6); // no channeling, so no rotation
+    expect(out.directionDeg).toBeCloseTo(215, 6); // no walls, so no turning
     expect(out.gustMs).toBeCloseTo(7.2, 6); // gust reduced by the same factor
 
     // Zero-width geometry takes the same path (λ falls back to 0).
     expect(canyonModifiedWind(35, { heightM: 0, widthM: 0 }, ambient).speedMs).toBeCloseTo(4.2, 6);
   });
 
-  it('agrees with resistance() on an aligned street once channeling is removed', () => {
-    // λ just under the 0.1 cutoff means no canyon transform, so the canyon path
-    // and the routing path should now see the same street-level wind. This is the
-    // gap step 2a closes; the residual difference at real λ is the channeling.
+  it('agrees with resistance() on an aligned street without walls', () => {
     const ambient = { speedMs: 6, directionDeg: 0 };
-    const canyon = canyonModifiedWind(0, { heightM: 1, widthM: 100 }, ambient);
-    const router = resistance(0, ambient); // aligned street, pure headwind
-    expect(canyon.speedMs).toBeCloseTo(Math.abs(router.headwindMs), 9);
+    const canyon = canyonModifiedWind(0, { heightM: 0, widthM: 100 }, ambient);
+    expect(canyon.speedMs).toBeCloseTo(Math.abs(resistance(0, ambient).headwindMs), 9);
   });
 
   it('applies streetLevelWind exactly once per code path', () => {
@@ -298,33 +304,28 @@ describe('canyonModifiedWind — vortex (step 8)', () => {
   const crossX = (out: { speedMs: number; directionDeg: number }) =>
     out.speedMs * Math.sin(((out.directionDeg + 180) % 360) * DEG);
 
-  it('λ = 1, wind straight across from the east: felt from the west at 0.4 v', () => {
+  it('λ = 1, wind straight across from the east: a light wind from the west', () => {
     const out = canyonModifiedWind(0, geom(1), { speedMs: U, directionDeg: 90 });
     expect(Math.abs(out.directionDeg - 270)).toBeLessThan(1);
-    expect(out.speedMs).toBeCloseTo(v * 0.4, 9);
+    expect(out.speedMs).toBeCloseTo(v * 0.35 * Math.exp(-0.45), 9);
   });
 
-  it('λ = 0.3, wind from the east: the old blockage, unchanged', () => {
+  it('λ = 0.3, wind from the east: weakened, not yet turned', () => {
     const out = canyonModifiedWind(0, geom(0.3), { speedMs: U, directionDeg: 90 });
     expect(Math.abs(out.directionDeg - 90)).toBeLessThan(1);
-    expect(out.speedMs).toBeCloseTo(v * Math.exp(-1.8 * 0.3), 9);
+    expect(out.speedMs).toBeCloseTo(v * Math.exp(-2.5 * 0.3), 9);
   });
 
-  it('λ = 0.5, the foot of the blend: identical to the old formula', () => {
-    const out = canyonModifiedWind(0, geom(0.5), { speedMs: U, directionDeg: 90 });
-    expect(Math.abs(out.directionDeg - 90)).toBeLessThan(1);
-    expect(out.speedMs).toBeCloseTo(v * Math.exp(-1.8 * 0.5), 9);
+  it('the roller is strongest around λ 0.6 and dies out in deep lanes', () => {
+    expect(crossFactor(0.6)).toBeLessThan(-0.3); expect(crossFactor(1.2)).toBeGreaterThan(crossFactor(0.6)); expect(crossFactor(3)).toBeGreaterThan(-0.05); expect(crossFactor(3)).toBeLessThan(0);
   });
 
-  it('λ = 1.2, wind from 45°: channelled along, reversed across', () => {
-    // Travel vector of the ambient at rider height: (−v/√2, −v/√2). Along the street
-    // (bearing 0) that is −v/√2, scaled by 1 + 0.3 × 1.2; across it −v/√2, scaled by −0.4.
-    const along = -Math.SQRT1_2 * v * (1 + 0.3 * 1.2);
-    const cross = -Math.SQRT1_2 * v * -0.4;
+  it('λ = 1.2, wind from 45°: along the street, reversed across', () => {
+    const along = -Math.SQRT1_2 * v * alongFactor(1.2), cross = -Math.SQRT1_2 * v * crossFactor(1.2);
     const out = canyonModifiedWind(0, geom(1.2), { speedMs: U, directionDeg: 45 });
     expect(out.speedMs).toBeCloseTo(Math.hypot(along, cross), 6);
-    const travelDeg = (Math.atan2(cross, along) / DEG + 360) % 360; // ≈ 163.6
-    expect(Math.abs(out.directionDeg - ((travelDeg + 180) % 360))).toBeLessThan(0.1); // ≈ 343.6
+    const travelDeg = (Math.atan2(cross, along) / DEG + 360) % 360;
+    expect(Math.abs(out.directionDeg - ((travelDeg + 180) % 360))).toBeLessThan(0.1);
   });
 
   it('the cross component moves smoothly through the sign change', () => {

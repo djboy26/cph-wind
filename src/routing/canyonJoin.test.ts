@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { FeatureCollection } from 'geojson';
 import { buildGraph, type CanyonByWay } from './graph';
 import { edgeHeadwind } from './windRoute';
-import { resistance } from '../math';
+import { alongFactor, resistance } from '../math';
 
 // A straight 90 m way heading north from (12.5683, 55.6761): three 30 m pieces.
 const LAT_PER_M = 1 / 111_000;
@@ -38,12 +38,12 @@ describe('canyon join', () => {
     }
   });
 
-  it('λ = 1 heading north, wind from the north: 5 × 0.6 × 1.3', () => {
+  it('λ = 1 heading north, wind from the north: 5 × 0.6 × the along factor', () => {
     const g = buildGraph(way(9, 1, 30), { '9': [[0, 10, 10]] });
     const fwd = g.adj[0][0]; // 0 → 1, north
     const back = g.adj[1][0];
-    expect(edgeHeadwind(fwd, { speedMs: 5, directionDeg: 0 })).toBeCloseTo(3.9, 9);
-    expect(edgeHeadwind(back, { speedMs: 5, directionDeg: 0 })).toBeCloseTo(-3.9, 9);
+    expect(edgeHeadwind(fwd, { speedMs: 5, directionDeg: 0 })).toBeCloseTo(3 * alongFactor(1), 9);
+    expect(edgeHeadwind(back, { speedMs: 5, directionDeg: 0 })).toBeCloseTo(-3 * alongFactor(1), 9);
   });
 
   it('a cross wind projects to nothing whatever the canyon does to it', () => {

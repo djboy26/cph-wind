@@ -2,8 +2,14 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
+const native = !!process.env.VITE_NATIVE
+
 export default defineConfig({
   plugins: [react()],
+  // Three pages: the app (index.html), the flat map (map.html) and the film's stage (ride.html, scripts/ride/film.mjs).
+  // The phone apps carry only the first, and bring their own data (scripts/native.mjs).
+  build: { copyPublicDir: !native, rollupOptions: { input: native ? { main: 'index.html' } : { main: 'index.html', map: 'map.html', ride: 'ride.html' } } },
+  worker: { format: 'es' },
   server: {
     // Local-dev stand-in for the production /api/wind serverless function: forward
     // to MET Norway with the required User-Agent so dev behaves like prod.

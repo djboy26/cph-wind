@@ -17,13 +17,14 @@ describe("bikeTypes", () => {
     expect(DEFAULT_BIKE).toBe("commuter");
   });
 
-  it("only the three per-type fields change; the clamps and threshold are shared", () => {
+  it("only the per-type fields change; the clamps and threshold are shared", () => {
     for (const b of BIKE_TYPES) {
       const p = paramsFor(b.key);
       expect(p.minSpeedMs).toBe(DEFAULT_PARAMS.minSpeedMs);
       expect(p.headwindThresholdMs).toBe(DEFAULT_PARAMS.headwindThresholdMs);
       expect(p.baseSpeedMs).toBe(b.baseSpeedMs);
-      expect(p.windSensitivity).toBe(b.windSensitivity);
+      expect(p.cdA).toBe(b.cdA);
+      expect(p.assisted).toBe(b.assisted);
       expect(p.maxSpeedMs).toBe(b.maxSpeedMs);
     }
   });

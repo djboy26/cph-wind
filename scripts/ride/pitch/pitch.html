@@ -1,0 +1,102 @@
+<!doctype html><html lang="da"><meta charset="utf-8"><title>Medvind</title>
+<style>
+@font-face{font-family:Schibsted;src:url(schibsted.woff2);font-weight:400 900}
+@font-face{font-family:Familjen;src:url(familjen.woff2);font-weight:400 700}
+:root{--ink:#13202c;--dim:#5b6874;--line:rgba(19,32,44,.12);--paper:rgba(252,251,248,.93);--blue:#1677bd;--red:#b8354f}
+*{box-sizing:border-box;margin:0}body{width:1920px;height:1080px;overflow:hidden;background:#889;font-family:Schibsted;color:var(--ink);-webkit-font-smoothing:antialiased}
+#plate{position:absolute;inset:0;width:1920px;height:1080px;filter:contrast(1.05) saturate(1.08)}
+.abs{position:absolute}.panel{position:absolute;background:var(--paper);backdrop-filter:blur(26px) saturate(1.3);border-radius:22px;box-shadow:0 2px 4px rgba(10,20,30,.10),0 24px 60px rgba(10,20,30,.26)}
+.logo{font-family:Familjen;font-weight:600;letter-spacing:-.045em;display:inline-flex;line-height:1}
+.logo .i{position:relative}.logo .i svg{position:absolute;left:50%;top:.13em;width:.30em;height:.19em;transform:translateX(-42%);overflow:visible}
+#scrim{inset:0;background:radial-gradient(120% 90% at 50% 52%,rgba(8,18,28,.50),rgba(8,18,28,.12) 70%,rgba(8,18,28,0))}
+#title{left:0;right:0;text-align:center;color:#fff}#title .logo{font-size:212px}#title p{font-size:42px;font-weight:450;margin-top:26px;letter-spacing:-.01em}#title p{line-height:1.3}#title small{display:block;font-size:20px;margin-top:110px;opacity:.86;font-weight:450}
+#plan{left:64px;top:64px;width:548px;padding:32px 32px 30px;overflow:hidden}
+#plan h1{font-size:33px;font-weight:650;letter-spacing:-.03em;margin:22px 0 14px}#plan .logo{font-size:36px}
+.head{display:flex;justify-content:space-between;align-items:baseline}.head span.c{font-size:19px;color:var(--dim)}
+.f{display:flex;align-items:center;height:66px;border-bottom:1.5px solid var(--line);font-size:25px;gap:16px}.f label{width:48px;color:var(--dim);font-size:20px}.f i{width:12px;height:12px;border-radius:50%;flex:none}.f b{font-weight:550;white-space:pre}.f .car{width:2px;height:29px;background:var(--blue);margin-left:-13px}
+.sug{overflow:hidden}.sug div{display:flex;flex-direction:column;justify-content:center;height:70px;padding:0 16px;border-radius:12px;font-size:23px;font-weight:550}.sug small{font-size:17.5px;color:var(--dim);font-weight:400;margin-top:1px}
+.dep{display:flex;justify-content:space-between;align-items:center;margin-top:20px;font-size:21px}.dep strong{font-size:25px;font-weight:650;letter-spacing:-.02em}.dep .w{display:flex;align-items:center;gap:12px;color:var(--dim)}
+.rail{position:relative;height:56px;margin-top:12px}.rail .bar{position:absolute;left:14px;right:14px;top:12px;height:5px;border-radius:3px;background:rgba(19,32,44,.14)}.rail .fill{position:absolute;left:14px;top:12px;height:5px;border-radius:3px;background:var(--ink)}.rail .k{position:absolute;top:0;width:29px;height:29px;border-radius:50%;background:#fff;border:6px solid var(--ink);margin-left:-14.5px}.rail s{position:absolute;top:32px;text-decoration:none;font-size:17.5px;color:var(--dim);transform:translateX(-50%)}
+#rs{position:relative}.r{position:absolute;left:0;right:0;top:0;height:92px;padding:12px 16px 0;border-radius:15px}.r .a{display:flex;align-items:baseline;gap:10px}.r .a b{font-size:24px;font-weight:650;letter-spacing:-.025em;white-space:nowrap}.r .a em{margin-left:auto;font-style:normal;font-size:23px;font-weight:680;letter-spacing:-.02em;white-space:nowrap}.r .d{display:flex;justify-content:space-between;font-size:18.5px;color:var(--dim);margin-top:2px}.r .d u{text-decoration:none;font-weight:600}
+.key{display:flex;align-items:center;font-size:17.5px;color:var(--dim);margin:16px 0 6px}.key i{width:22px;height:8px;border-radius:4px;background:#1677bd;margin-right:9px}.key i.g{background:#c8415a;margin-left:22px}
+.strip{height:8px;border-radius:4px;margin-top:9px}
+#go{height:68px;border-radius:15px;background:var(--ink);color:#fff;font-size:25px;font-weight:600;display:flex;align-items:center;justify-content:center;margin-top:12px}
+.pin{position:absolute;left:0;top:0;transform-origin:50% 100%}.pin b{display:block;background:#fff;border-radius:12px;padding:10px 18px;font-size:23px;font-weight:650;letter-spacing:-.015em;box-shadow:0 8px 26px rgba(10,20,30,.32);white-space:nowrap;transform:translate(-50%,-100%) translateY(-44px)}.pin::after{content:'';position:absolute;left:-1.5px;bottom:0;width:3px;height:45px;background:#fff}.pin::before{content:'';position:absolute;left:-9px;bottom:-9px;width:18px;height:18px;border-radius:50%;background:var(--c);border:4px solid #fff;z-index:1}
+#shade{right:0;top:0;width:1100px;height:520px;background:radial-gradient(100% 100% at 100% 0,rgba(8,18,28,.62),rgba(8,18,28,.28) 45%,rgba(8,18,28,0) 75%)}
+#say{right:72px;top:72px;text-align:right;color:#fff;font-size:58px;font-weight:650;letter-spacing:-.035em;line-height:1.1;text-shadow:0 2px 26px rgba(6,14,22,.6),0 1px 3px rgba(6,14,22,.35)}#say small{display:block;font-size:29px;font-weight:500;letter-spacing:-.01em;margin-top:12px}
+#turn{left:64px;top:64px;padding:24px 38px 24px 28px;display:flex;gap:24px;align-items:center}#turn b{display:block;font-size:35px;font-weight:680;letter-spacing:-.03em}#turn span{font-size:23px;color:var(--dim)}
+#dash{left:64px;bottom:64px;padding:22px 36px 22px 24px;display:flex;align-items:center;gap:34px}#dash .n b{font-size:44px;font-weight:700;letter-spacing:-.045em;line-height:1}#dash .n b small{font-size:22px;font-weight:550;letter-spacing:-.01em}#dash .n span{display:block;font-size:20px;color:var(--dim);margin-top:6px}
+#dash .p{width:236px}#dash .p div.strip{position:relative;height:9px;margin:0}#dash .p i{position:absolute;top:-8px;width:25px;height:25px;margin-left:-12px;border-radius:50%;background:#fff;border:6px solid var(--ink)}#dash .p span{display:flex;justify-content:space-between;font-size:20px;color:var(--dim);margin-top:15px}
+#done{left:64px;bottom:64px;padding:30px 42px 32px}#done b{font-size:44px;font-weight:700;letter-spacing:-.04em}#done p{font-size:25px;color:var(--dim);margin-top:4px}#done em{display:block;font-style:normal;font-size:28px;font-weight:620;color:var(--blue);margin-top:18px;letter-spacing:-.015em}
+#spot{left:0;top:0;width:34px;height:34px;margin:-17px;border-radius:50%;background:var(--ink);border:7px solid #fff;box-shadow:0 4px 18px rgba(8,18,28,.5)}
+#cur{left:0;top:0;width:44px;height:44px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}#rip{width:80px;height:80px;margin:-40px;border-radius:50%;border:4px solid var(--blue)}
+#note{right:64px;bottom:40px;font-size:18px;color:#fff;background:rgba(10,20,30,.55);padding:8px 16px;border-radius:10px}
+</style><body><img id="plate">
+<div id="scrim" class="abs"></div>
+<div class="pin" id="pa" style="--c:var(--blue)"><b>Nordhavn</b></div><div class="pin" id="pb" style="--c:var(--ink)"><b>Sydhavn</b></div>
+<div id="title" class="abs"><span class="logo"></span><p>Find vej med vinden</p><small></small></div>
+<section id="plan" class="panel"><div class="head"><span class="logo"></span><span class="c">København, sne og −2°</span></div><h1>Hvor skal du hen?</h1>
+ <div class="f" id="fa"><i style="background:var(--blue)"></i><label>Fra</label><b></b><span class="car"></span></div><div class="sug" id="sa"><div>Nordhavn<small>2150 Nordhavn</small></div><div>Nordhavn St.<small>2100 København Ø</small></div></div>
+ <div class="f" id="fb"><i style="background:var(--ink)"></i><label>Til</label><b></b><span class="car"></span></div><div class="sug" id="sb"><div>Sydhavn<small>2450 København SV</small></div></div>
+ <div id="res" style="overflow:hidden"><div class="dep"><strong id="when"></strong><span class="w"><span id="wt"></span><svg id="wd" width="46" height="46" viewBox="-23 -23 46 46"><circle r="21.5" fill="none" stroke="rgba(19,32,44,.2)" stroke-width="1.5"/><path d="M0 12V-9M-6.5-3.5L0-12l6.500 8.5" fill="none" stroke="#13202c" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+ <div class="rail" id="rail"><div class="bar"></div><div class="fill"></div><div class="k"></div></div><div class="key"><i></i>vind i ryggen<i class="g"></i>vind imod</div><div id="rs"></div><div id="go"></div></div></section>
+<div id="spot" class="abs"></div><div id="shade" class="abs"></div><div id="say" class="abs"></div>
+<section id="turn" class="panel"><svg width="62" height="62" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path/></svg><div><b></b><span></span></div></section>
+<section id="dash" class="panel"><svg class="live" width="112" height="112" viewBox="-50 -50 100 100"><circle r="46" fill="rgba(19,32,44,.045)" stroke="rgba(19,32,44,.2)" stroke-width="1.4"/><g fill="none" stroke="rgba(19,32,44,.38)" stroke-width="3" stroke-linecap="round"><path d="M0-15v30M-8-7h16"/></g><g id="air"><path d="M0 30V-25M-11-13L0-28l11 15" fill="none" stroke="var(--blue)" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+ <div class="n"><b id="ck"></b><span>klokken</span></div><div class="n live"><b id="sp"></b><span id="st"></span></div><div class="n live"><b id="wi"></b><span id="wl"></span></div><div class="p"><div class="strip" id="ps"><i></i></div><span><u style="text-decoration:none" id="lf"></u></span></div></section>
+<section id="done" class="panel"><b></b><p></p><em></em></section>
+<div id="note" class="abs">Vejret er et eksempel. Tallene er beregnet med appens vindmodel.</div>
+<svg id="cur" class="abs" viewBox="0 0 24 24"><path d="M4.500 2.500v16.200l4.300-3.900 2.700 6.200 2.900-1.200-2.700-6.100 5.900-.4z" fill="#11181f" stroke="#fff" stroke-width="1.500" stroke-linejoin="round"/></svg><div id="rip" class="abs"></div>
+<script>
+const $=(q)=>document.querySelector(q),cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lin=(t,a,b)=>cl((t-a)/(b-a)),sm=(x)=>x*x*x*(x*(x*6-15)+10),io=(t,a,b,c=1e9,d=1e9)=>sm(lin(t,a,b))*(1-sm(lin(t,c,d))),mix=(a,b,u)=>a+(b-a)*u,out=(x)=>1-Math.pow(1-x,3),da=(v,n=1)=>v.toFixed(n).replace('.',',');
+document.querySelectorAll('.logo').forEach(e=>e.innerHTML='<span>Medv</span><span class="i">ı<svg viewBox="0 0 30 19"><path d="M1 9.500H27M19 2l8.500 7.500L19 17" fill="none" stroke="currentColor" stroke-width="4.600" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>nd</span>');
+let P;const HRS=[['Nu',0],['15',1],['16',2],['17',3],['18',4]],rail=$('#rail');HRS.forEach(([n,i])=>{const s=document.createElement('s');s.textContent=n;s.style.left=14+i/4*456+'px';rail.append(s)});
+const colour=(h)=>{const S=[[-4,[22,119,189]],[-1.5,[96,171,218]],[.5,[236,236,232]],[2.6,[232,160,168]],[5,[211,48,79]],[8,[122,16,48]]];if(h<=S[0][0])return S[0][1];for(let i=1;i<S.length;i++)if(h<=S[i][0]){const u=(h-S[i-1][0])/(S[i][0]-S[i-1][0]);return S[i-1][1].map((v,k)=>v+(S[i][1][k]-v)*u)}return S[5][1]};
+const strip=(a,b,u)=>`linear-gradient(90deg,${a.map((v,i)=>{const p=colour(v),q=colour(b[i]);return`rgb(${p.map((c,k)=>Math.round(mix(c,q[k],u)))}) ${(i/(a.length-1)*100).toFixed(1)}%`}).join(',')})`;
+const ms=(s)=>{s=Math.round(Math.abs(s));const m=Math.floor(s/60);return(m?m+' min ':'')+(s%60)+' s'};
+const TURN={left:'M18 21v-8a4 4 0 0 0-4-4H4M9 4L4 9l5 5',right:'M6 21v-8a4 4 0 0 1 4-4h10M15 4l5 5-5 5',straight:'M12 21V4M6 10l6-6 6 6',arrive:'M6 21V4M6 4h12l-3 4 3 4H6'};
+const VIA={'wind-fastest':'Bernstorffsgade',shortest:'Blegdamsvej'};let N1,N2,SH;
+function init(p){P=p;SH=p.findIndex(r=>r.kind==='shortest');const rank=(k)=>{const o=p.map((_,i)=>i).filter(i=>k==='later'||p[i].firstRank>=0).sort((a,b)=>p[a][k].headMs-p[b][k].headMs);return p.map((_,i)=>o.indexOf(i))};N1=rank('now');N2=rank('later');
+ $('#rs').innerHTML=p.map(r=>`<div class="r"><div class="a"><b>via ${VIA[r.kind]||(r.street.includes('Store Kongensgade')?'Store Kongensgade':'Sønder Boulevard')}</b><em></em></div><div class="d"><span></span><u></u></div><div class="strip"></div></div>`).join('')}
+const wd=(h)=>[(h>0?'modvind ':'medvind ')+da(Math.abs(h))+' m/s',h>0?'var(--red)':'var(--blue)'];
+const at=(a,x)=>{x=cl(x)*(a.length-1);const i=Math.min(a.length-2,Math.floor(x));return a[i]+(a[i+1]-a[i])*(x-i)};
+const typed=(s,t,a,b)=>s.slice(0,Math.round(lin(t,a,b)*s.length));
+const show=(e,o,x=0,y=0,s=1)=>{e.style.opacity=o;e.style.visibility=o<.004?'hidden':'visible';if(x!==null)e.style.transform=`translate(${x}px,${y}px) scale(${s})`};
+function draw(T0,S){
+  const t=T0-6; /* the film opens with six seconds of storm */
+  const sx=(p)=>p;
+  const W=P[0],Q=P[SH],less=Math.round((1-W.later.headMs/Q.later.headMs)*100),work=Math.round((1-W.later.workJ/Q.later.workJ)*100),longer=(W.distanceM-Q.distanceM)/1000,quick=Math.round(Q.later.timeS/60)-Math.round(W.later.timeS/60),km=(r)=>da(r.distanceM/1000)+' km',mn=(s)=>Math.round(s/60)+' min',clock=(s)=>{const m=Math.round(16*60+s/60);return Math.floor(m/60)+'.'+String(m%60).padStart(2,'0')};
+  // title and end card
+  const T1=io(t,.5,1.5,3.7,4.5),T2=io(t,67.7,69),T=Math.max(T1,T2),ti=$('#title');show($('#scrim'),Math.max(T1*.9,Math.min(1,T2*1.15)),null);ti.style.top=T2>0?'330px':'372px';show(ti,T,0,(1-out(lin(t,t<30?.5:67.7,t<30?1.7:69.2)))*22);$('#title p').innerHTML=t>50?'Find vej med vinden.<br>Også når den er imod dig.':'Find vej med vinden';$('#title small').textContent=t>50?'Vind: MET Norway  ·  Kort: © OpenStreetMap  ·  Prototype':'';$('#title small').style.display=t>50?'block':'none';
+  // planning panel
+  const pl=$('#plan'),on=io(t,4.5,5.2,30.6,31);show(pl,on,(1-out(lin(t,4.5,5.3)))*-40,0);
+  const A=t<7.4?typed('Nordh',t,5.7,6.4):'Nordhavn',B=t<10.7?typed('Sydh',t,8.6,9.2):'Sydhavn';$('#fa b').textContent=A;$('#fb b').textContent=B;
+  const blink=Math.floor(t*2.2)%2===0;$('#fa .car').style.opacity=t>5.4&&t<7.4&&(blink||t<6.5)?1:0;$('#fb .car').style.opacity=t>8.3&&t<10.7&&(blink||t<9.3)?1:0;
+  const sa=io(t,6.0,6.3,7.45,7.7),sb=io(t,8.9,9.2,10.75,11);$('#sa').style.height=sa*148+'px';$('#sa').style.opacity=sa;$('#sb').style.height=sb*78+'px';$('#sb').style.opacity=sb;$('#sa div').style.background=`rgba(22,119,189,${.12*lin(t,6.9,7.1)})`;$('#sb div').style.background=`rgba(22,119,189,${.12*lin(t,10.1,10.3)})`;
+  const rs=io(t,12.4,13.2),four=sm(lin(t,22.9,23.7)),H=98;$('#res').style.height=rs*(252+3*H+four*H)+'px';$('#res').style.opacity=lin(rs,.35,1);$('#rs').style.height=3*H+four*H-6+'px';
+  const u=sm(lin(t,20,22.8)),hr=2*u,q=t>=22.75?1:0,busy=io(t,20.05,20.4,22.75,23.2); /* no numbers are invented for the hours in between */$('#when').textContent=hr<.5?'Kør nu, kl. 14':hr<1.5?'Kør kl. 15':'Kør kl. 16';const dir=S.wind.directionDeg??320;$('#wd').style.transform=`rotate(${dir+180}deg)`;$('#wt').textContent=`${da(S.wind.speedMs??5,0)} m/s fra ${['N','NNØ','NØ','ØNØ','Ø','ØSØ','SØ','SSØ','S','SSV','SV','VSV','V','VNV','NV','NNV'][Math.round(dir/22.5)%16]}`;
+  const kx=14+hr/4*456;$('#rail .k').style.left=kx+'px';$('#rail .fill').style.width=kx-14+'px';$('#rail .k').style.transform=`scale(${1+.16*io(t,19.7,19.9,22.8,23.1)})`;
+  document.querySelectorAll('.r').forEach((e,i)=>{const r=P[i],f=q?r.later:r.now,a=N1[i],b=N2[i],m=sm(lin(t,23,23.9)),pos=a<0?b:mix(a,b,m),o=a<0?io(t,23.3,23.9):io(t,13.1+a*.5,13.7+a*.5),best=a<0?m:a===0?1-m:b===0?m:0;
+    show(e,o*(1-.72*(a<0?0:busy)),a<0?(1-o)*-26:0,pos*H+(a<0?0:(1-o)*14));e.style.zIndex=b===0?2:1;e.style.background=`rgba(22,119,189,${.10*best})`;e.style.boxShadow=`inset 0 0 0 1.500px rgba(22,119,189,${.34*best})`;
+    const [w,c]=wd(f.headMs),em=e.querySelector('em');em.textContent=w;em.style.color=c;e.querySelector('.d span').textContent=km(r)+' · '+mn(f.timeS);const tag=e.querySelector('.d u'),top=q?b===0:a===0;tag.textContent=[i===SH?'korteste':'',top?'lettest':''].filter(Boolean).join(' og ');tag.style.color=top?'var(--blue)':'var(--dim)';e.querySelector('.strip').style.background=strip(r.now.strip,r.later.strip,q)});
+  const go=$('#go');go.textContent=hr<.5?'Kør nu':hr<1.5?'Kør kl. 15':'Kør kl. 16';go.style.transform=`scale(${1-.035*io(t,30.2,30.32,30.4,30.6)})`;
+  // pins
+  const pin=(e,p,a,z)=>{const k=lin(t,a,a+.55),o=Math.min(1,k*3)*(1-lin(t,z,z+.4)),y=-(1-out(k))*70;e.style.opacity=p[2]?o:0;e.style.transform=`translate(${p[0]*1920}px,${p[1]*1080+y}px) scale(${mix(.8,1,out(k))})`};pin($('#pa'),sx(S.start),11.2,30.6);pin($('#pb'),sx(S.end),11.6,30.6);
+  // headline
+  let h='',o=0;const cap=(a,b,x)=>{if(t>=a&&t<b){h=x;o=io(t,a,a+.5,b-.45,b)}};
+  cap(-5.4,-2.9,`Sne og ${da(S.wind.speedMs??12,0)} m/s imod`);cap(-2.8,-.2,'Og 8 km hjem');
+  cap(15.4,19.8,'Kl. 14: vinden i ryggen.<br>Den korteste vej er lettest.');cap(24.6,30.6,`Kl. 16: hård modvind.<br>Nu er en anden vej lettest.<small>${da(longer)} km længere, men ${quick} min hurtigere</small>`);cap(34.6,38.8,'Pilene viser vinden<br>i hver gade');cap(39.6,45.7,'Vejen med mindst modvind,<br>gade for gade');cap(46.6,55.2,`${km(W)} tværs gennem byen`);const low=t<31&&t>0;$('#shade').style.cssText=low?'top:auto;bottom:0;transform:scaleY(-1)':'';$('#say').style.top=low?'auto':'72px';$('#say').style.bottom=low?'112px':'auto';show($('#shade'),o,null);$('#say').innerHTML=h;show($('#say'),o,0,(1-o)*10);
+  show($('#note'),.9*io(t,13.6,14.2,30.4,30.8),null);
+  // riding
+  const D=S.far??S.dist,rd=io(t,34.2,35,62.4,62.9),live=S.mode==='ride';show($('#turn'),live?rd:0,0,(1-rd)*-18);show($('#dash'),rd,0,(1-rd)*18);show($('#spot'),S.spot?1:0,null);if(S.spot){$('#spot').style.left=S.spot[0]*1920+'px';$('#spot').style.top=S.spot[1]*1080+'px'}
+  if(rd>0){const n=S.next||{kind:'arrive',inM:0},far=n.inM>300,w=(m)=>m>=950?da(m/1000)+' km':Math.max(10,Math.round(m/10)*10)+' m',X=D/S.len;document.querySelectorAll('#dash .live').forEach(e=>e.style.display=live?'':'none');
+    $('#turn path').setAttribute('d',TURN[far?'straight':n.kind.replace(/slight-|sharp-/,'')]||TURN.straight);$('#turn b').textContent=far?`Ligeud i ${w(n.inM)}`:n.kind==='arrive'?`Fremme om ${w(n.inM)}`:`Til ${n.kind.includes('left')?'venstre':'højre'} om ${w(n.inM)}`;$('#turn span').textContent=far?S.street||'Sydhavn':n.kind==='arrive'?'Sydhavn':n.street||S.street;
+    $('#ck').textContent=clock(at(W.later.clock,X));$('#air').style.transform=`rotate(${S.air}deg)`;$('#air path').style.stroke=S.head>0?'var(--red)':'var(--blue)';$('#sp').innerHTML=Math.round(S.speed*3.6)+'<small> km/t</small>';$('#st').textContent='din fart';$('#wi').innerHTML=da(Math.abs(S.head))+'<small> m/s</small>';$('#wi').style.color=S.head>0?'var(--red)':'var(--blue)';$('#wl').textContent=S.head>0?'modvind':'medvind';$('#ps').style.background=strip(W.later.strip,W.later.strip,0);$('#ps i').style.left=X*100+'%';$('#lf').textContent=w(S.len-D)+' tilbage'}
+  const dn=io(t,63.1,63.7,67.2,67.7);show($('#done'),dn,0,(1-dn)*18);$('#done b').textContent='Du er fremme kl. '+clock(W.later.timeS);$('#done p').textContent=`${km(W)} på ${mn(W.later.timeS)}`;$('#done em').innerHTML=`${quick} min hurtigere end den korteste vej<br>${less} % mindre modvind, ${work} % mindre arbejde`;
+  // pointer
+  const box=(e,fx,fy)=>{const r=e.getBoundingClientRect();return[r.left+r.width*fx,r.top+r.height*fy]},rk=()=>box($('#rail .k'),.5,.5),K=[[4.6,[1010,760]],[5.3,box($('#fa'),.88,.6)],[6.4,box($('#fa'),.88,.6)],[7.1,[250,t<7.5?box($('#fa'),.5,1)[1]+38:330]],[7.6,[250,330]],[8.2,box($('#fb'),.88,.6)],[9.4,box($('#fb'),.88,.6)],[10.3,[290,box($('#fb'),.5,1)[1]+38]],[11.6,[690,560]],[18.6,[690,560]],[19.6,rk()],[22.9,rk()],[28.2,[690,700]],[29.8,box(go,.62,.55)],[31,box(go,.62,.55)]];
+  let i=0;while(i<K.length-2&&t>K[i+1][0])i++;const a=K[i],b=K[i+1],e=sm(lin(t,a[0],b[0])),cx=mix(a[1][0],b[1][0],e),cy=mix(a[1][1],b[1][1],e)-Math.sin(e*3.1416)*Math.min(34,Math.hypot(b[1][0]-a[1][0],b[1][1]-a[1][1])*.08);
+  const co=io(t,4.6,4.9,30.6,30.9)*(1-io(t,11.6,12.1,18.4,18.8));show($('#cur'),co,cx-8,cy-5,1);
+  const c=[5.35,7.4,8.25,10.65,19.75,30.3].map(x=>lin(t,x,x+.5)).find(x=>x>0&&x<1)||0;$('#rip').style.left=cx+'px';$('#rip').style.top=cy+'px';$('#rip').style.opacity=c?(1-c)*.9:0;$('#rip').style.transform=`scale(${.25+c*.85})`;
+}
+</script></body></html>

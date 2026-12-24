@@ -3,6 +3,7 @@
 // "Plan route" is a filled accent button (the one obvious call-to-action); on
 // mobile the live-wind block doubles as the brand so the CTA has room to be labelled.
 
+import { memo } from "react";
 import type { Wind } from "../math";
 import { feelsLikeC } from "../cyclist/feelsLike";
 import { glass, COLORS, NUM, FONT } from "./ui";
@@ -16,6 +17,8 @@ interface Props {
   loading: boolean;
   routingActive: boolean;
   onPlanRoute: () => void;
+  /** The 3D ride (ride.html), with the planned route when there is one. */
+  rideHref: string;
   onAbout: () => void;
   isMobile: boolean;
 }
@@ -28,16 +31,16 @@ function WindDial({ deg, size = 30 }: { deg: number; size?: number }) {
   const r = size / 2 - 2;
   return (
     <svg width={size} height={size} aria-hidden style={{ flex: "0 0 auto" }}>
-      <circle cx={c} cy={c} r={r} fill="rgba(28,39,51,0.04)" stroke="rgba(28,39,51,0.22)" strokeWidth={1} />
+      <circle cx={c} cy={c} r={r} style={{ fill: COLORS.dialFace, stroke: COLORS.dialRing }} strokeWidth={1} />
       <g transform={`rotate(${deg} ${c} ${c})`}>
         <polygon points={`${c},${c - r + 2} ${c - 3.2},${c + 2} ${c + 3.2},${c + 2}`} fill="#e0533d" />
-        <polygon points={`${c},${c + r - 2} ${c - 3.2},${c - 2} ${c + 3.2},${c - 2}`} fill="rgba(28,39,51,0.4)" />
+        <polygon points={`${c},${c + r - 2} ${c - 3.2},${c - 2} ${c + 3.2},${c - 2}`} style={{ fill: COLORS.dialTail }} />
       </g>
     </svg>
   );
 }
 
-export default function TopBar({ wind, tempC, timestamp, loading, routingActive, onPlanRoute, onAbout, isMobile }: Props) {
+function TopBar({ wind, tempC, timestamp, loading, routingActive, onPlanRoute, rideHref, onAbout, isMobile }: Props) {
   const deg = wind?.directionDeg ?? 0;
   const timestampLabel = timestamp
     ? new Date(timestamp).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
@@ -57,8 +60,10 @@ export default function TopBar({ wind, tempC, timestamp, loading, routingActive,
           {loading || !wind ? "—" : wind.speedMs.toFixed(1)}
           <span style={{ fontSize: 10.5, color: COLORS.dim, marginLeft: 3, fontWeight: 500 }}>m/s</span>
         </div>
-        <div style={{ fontSize: 10.5, color: COLORS.faint, marginTop: 2, display: "flex", flexWrap: "wrap", gap: 4 }}>
-          <span>{wind ? `from ${compassPoint(deg)}` : "loading"}</span>
+        {/* One line: on a phone "from WSW · 21:00" broke after "WSW"; the dial already
+            shows the direction, so phones drop "from". */}
+        <div style={{ fontSize: 10.5, color: COLORS.faint, marginTop: 2, display: "flex", gap: 4, whiteSpace: "nowrap" }}>
+          <span>{wind ? `${isMobile ? "" : "from "}${compassPoint(deg)}` : "loading"}</span>
           {timestampLabel && <span>· {timestampLabel}</span>}
         </div>
       </div>
@@ -114,6 +119,15 @@ export default function TopBar({ wind, tempC, timestamp, loading, routingActive,
       <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 8 : 14 }}>
         {!isMobile && windBlock}
 
+        <a
+          className="lift"
+          href={rideHref}
+          aria-label="Ride in 3D"
+          style={{ display: "flex", alignItems: "center", whiteSpace: "nowrap", textDecoration: "none", fontFamily: FONT, fontWeight: 700, fontSize: isMobile ? 13 : 13.5, padding: isMobile ? "8px 11px" : "8px 15px", borderRadius: 999, border: `1px solid ${COLORS.line}`, color: COLORS.text }}
+        >
+          {isMobile ? "3D" : "Ride in 3D"}
+        </a>
+
         {/* Primary call-to-action: filled accent so a new user can't miss where to start. */}
         <button
           className="lift"
@@ -152,3 +166,6 @@ export default function TopBar({ wind, tempC, timestamp, loading, routingActive,
     </header>
   );
 }
+
+// Memoised: the map re-renders the app on every pan frame; this only re-renders when its props change.
+export default memo(TopBar);

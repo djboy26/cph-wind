@@ -5,13 +5,13 @@ import { buildGraph, nearestNode } from './graph';
 import { aStar, alternativeRoutes } from './pathfind';
 import {
   edgeHeadwind,
-  effectiveSpeed,
   routeMetrics,
   planRoutes,
   rankRoutes,
   DEFAULT_PARAMS,
   type RouteOption,
 } from './windRoute';
+import { effectiveSpeed } from '../cyclist/speed';
 import type { RoutePath } from './pathfind';
 
 // 3×3 lattice near Copenhagen. Rows and columns are LineStrings sharing nodes,
@@ -273,7 +273,7 @@ describe('rankRoutes — recommended is wind-adjusted time, not a blend', () => 
   });
 
   it('still lets a longer route win when wind genuinely discriminates', () => {
-    // Strong wind. At the current windSensitivity the long way is ~79 s cheaper.
+    // Strong wind. In a wind like this the long way round is cheaper.
     const short = mkRoute('route-A', 1390, 4.0);
     const long = mkRoute('route-B', 1690, 1.2);
     const { bestId, windIsSimilar } = rankRoutes([short, long], 'recommended');
