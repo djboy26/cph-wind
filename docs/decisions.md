@@ -225,3 +225,29 @@ Not yet measured on a phone.
 **Also.** With location switched off the ride said "Finding your position" for ever in a browser, and
 the wrong thing in the Android app. Now it asks whether location is on, looks again by itself, and the
 Android app lets the phone offer to switch it on.
+
+## D11. A sharper city, and a setting for the best picture (2026-12-24)
+
+**Problem.** DJ, with the city at closest zoom on his laptop: "looks off and a bit dull and low q". Four
+faults: steep roofs were smears (a photo from straight above has seen only their edge), the photo was
+packed at half its sharpness, every wall wore the same grid of windows, and grey days came out grey.
+
+**Decision.**
+- *Photo.* `scripts/geo/photo.py` works from the original at 25 cm and writes two sets: `a/` at 50 cm
+  for everybody, `b/` at 25 cm (48 MB) for what is nearest, on laptops and with the best picture. Its
+  own shade is taken out more gently: no glowing roof edges, colour kept.
+- *Walls.* Whole storeys between plinth and cornice, windows spread evenly over each wall
+  (`alongWalls` in `modelMesh.ts`), long blocks split into houses with their own paint, shops at the
+  street. These are drawn from the building's outline and height. They are not photographs: which house
+  is red or yellow is a guess in Copenhagen's usual colours.
+- *Steep roofs* (over 50°) take their colour from the photo and get courses of tile and dormers, also guessed.
+- *Light.* Grey days are printed up to 16 % lighter; arrows get a darker edge in bright sun.
+- *Setting.* "Picture: Automatic / Best possible" in "About the wind". Best uses the laptop's version of
+  the city on a phone and is never softer than 1.4 pixels a point. D10's rules still steer Automatic.
+
+**Cost** (same machine without a graphics card, before and after): city picture 817 and 714 ms at 1.5 px,
+ride picture 38 and 45 ms at the lightest step, so no slower within what the machine can tell. The phone app
+grows from 42 to 94 MB unpacked because `b/` travels with it.
+
+**Also.** The About panel was taller than a small phone and its Close button could not be reached. It
+scrolls now, settings first. Without smooth edges bare trees turned into black blots; they are thinned out by the dot instead.

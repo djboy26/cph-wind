@@ -29,6 +29,7 @@ import './app.css';
 /** Shown only when the live forecast cannot be reached, and labelled as an example. */
 const EXAMPLE: Wind = { speedMs: 6, directionDeg: 225, gustMs: 10 };
 const isLang = (v: unknown) => v === 'da' || v === 'en';
+const isBool = (v: unknown) => typeof v === 'boolean';
 const phoneNow = () => matchMedia('(max-width: 760px)').matches;
 
 /** A way as a line to ride, under one wind. */
@@ -36,7 +37,7 @@ const lineOf = (r: Way, wind: Wind) => { const names = new Map(r.path.edges.map(
 
 export default function App() {
   const host = useRef<HTMLDivElement>(null), engine = useRef<AppEngine | null>(null), pinA = useRef<HTMLDivElement>(null), pinB = useRef<HTMLDivElement>(null), pinC = useRef<HTMLDivElement>(null), panel = useRef<HTMLElement>(null), sheet = useRef<HTMLElement>(null);
-  const still = useReducedMotion();
+  const still = useReducedMotion(), [finest, setFinest] = useState(() => recall<boolean>('best', isBool, false)), made = `${still} ${finest}`, framed = useRef(''); // `made`: which engine this is, for what has to be told to a new one
   const [lang, setLang] = useState<Lang>(() => firstLang(recall<string | null>('lang', isLang, null), navigator.languages ?? [navigator.language])), w = WORDS[lang];
   const [phone, setPhone] = useState(phoneNow), [failed, setFailed] = useState(false), [ready, setReady] = useState(0), [st, setSt] = useState<RideState | null>(null);
   const [first] = useState(() => readHash(location.hash)), [start, setStart] = useState<Spot | null>(first.start ?? null), [end, setEnd] = useState<Spot | null>(first.end ?? null), [play, setPlay] = useState(first.play);
@@ -60,13 +61,13 @@ export default function App() {
   // ---- the city
   useEffect(() => {
     if (!host.current) return; let e: AppEngine; const cores = navigator.hardwareConcurrency || 4, small = Math.min(innerWidth, innerHeight) < 600;
-    try { e = new AppEngine(host.current, { quality: small || cores < 6 ? 'low' : 'high', reducedMotion: still }); } catch (err) { console.warn('3D', err); queueMicrotask(() => setFailed(true)); return; }
-    engine.current = e; e.onState = setSt; e.onReady = setReady; (window as unknown as { __ride: AppEngine }).__ride = e;
+    try { e = new AppEngine(host.current, { quality: finest ? 'best' : small || cores < 6 ? 'low' : 'high', reducedMotion: still }); } catch (err) { console.warn('3D', err); queueMicrotask(() => setFailed(true)); return; }
+    framed.current = ''; engine.current = e; e.onState = setSt; e.onReady = setReady; (window as unknown as { __ride: AppEngine }).__ride = e;
     return () => { e.dispose(); engine.current = null; };
-  }, [still]);
-  useEffect(() => { engine.current?.setWeather(sky); }, [sky, still]);
-  useEffect(() => { if (wind) engine.current?.setWind(wind); }, [wind, still]);
-  useEffect(() => { if (engine.current) engine.current.cruiseMs = specFor(bike).baseSpeedMs; keep('bike', bike); }, [bike, still]);
+  }, [still, finest]);
+  useEffect(() => { engine.current?.setWeather(sky); }, [sky, made]);
+  useEffect(() => { if (wind) engine.current?.setWind(wind); }, [wind, made]);
+  useEffect(() => { if (engine.current) engine.current.cruiseMs = specFor(bike).baseSpeedMs; keep('bike', bike); }, [bike, made]);
 
   // ---- the ways there
   const worker = useRef<Worker | null>(null), asked = useRef(0), [streets, setStreets] = useState<'loading' | 'ready' | 'failed'>('loading'), [round, setRound] = useState(0);
@@ -85,8 +86,7 @@ export default function App() {
   const tracks = useMemo(() => ways.map((r) => lineOf(r, here!.wind)), [ways, here]), on = Math.max(0, ways.findIndex((r) => r.via === picked)), shortest = ways.find((r) => r.shortest);
   const mine = live ? (taken && (taken.key === tripKey || !here) ? taken.way : ways[on]) as Way | undefined : undefined, ridden = useMemo(() => (mine && wind ? { ...mine, metrics: routeMetrics(mine.path, wind, params) } : mine), [mine, wind, params]), line = useMemo(() => (mine && wind ? lineOf(mine, wind) : null), [mine, wind]);
   const way = live ? ridden : (ways[on] as Way | undefined), track = live ? line : ((tracks[on] ?? null) as Track | null), pace0 = useMemo(() => (track ? clockOn(track, (h) => effectiveSpeed(h, params)) : null), [track, params]);
-  const framed = useRef('');
-  useEffect(() => { const e = engine.current; if (!e || riding) return; e.setRoutes(tracks, on); if (tracks.length && framed.current !== tripKey) { e.frameRoute(framed.current === '' && ready < 1); framed.current = tripKey; } if (!tracks.length && !tripKey) framed.current = ''; }, [tracks, on, tripKey, riding, still]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const e = engine.current; if (!e || riding) return; e.setRoutes(tracks, on); if (tracks.length && framed.current !== tripKey) { e.frameRoute(framed.current === '' && ready < 1); framed.current = tripKey; } if (!tracks.length && !tripKey) framed.current = ''; }, [tracks, on, tripKey, riding, made]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (here?.ways.length && start && end) { const t = remember(recall<Trip[]>('trips', isTrips, []), { start, end }); keep('trips', t); history.replaceState(null, '', writeHash({ start, end })); } }, [here, start, end]);
   useEffect(() => { if (!start && !end && location.hash) history.replaceState(null, '', location.pathname); }, [start, end]);
   const trips = useMemo(() => (start && end ? [] : recall<Trip[]>('trips', isTrips, [])), [start, end]);
@@ -97,20 +97,20 @@ export default function App() {
   useEffect(() => {
     const e = engine.current; if (!e) return;
     e.taps = { onRoute: (q) => setPicked(ways[q]?.via ?? null), onPick: ({ x, z }) => { setOpenField(null); setEditing(false); const [lon, lat] = toLonLat(x, z), s = { lat, lon, label: `${lat.toFixed(4)}, ${lon.toFixed(4)}` }; if (!covered(s)) return; setTap(s); void reverseGeocode(lat, lon).then((l) => { if (l) setTap((t) => (t && t.lat === lat && t.lon === lon ? { ...t, label: l } : t)); }); } };
-  }, [ways, still]);
-  useEffect(() => { const l = []; if (start && pinA.current) l.push({ ...start, el: pinA.current, y: 26 }); if (end && pinB.current) l.push({ ...end, el: pinB.current, y: 26 }); if (tap && pinC.current) l.push({ ...tap, el: pinC.current, y: 4 }); engine.current?.setPins(l); }, [start, end, tap, still]);
+  }, [ways, made]);
+  useEffect(() => { const l = []; if (start && pinA.current) l.push({ ...start, el: pinA.current, y: 26 }); if (end && pinB.current) l.push({ ...end, el: pinB.current, y: 26 }); if (tap && pinC.current) l.push({ ...tap, el: pinC.current, y: 4 }); engine.current?.setPins(l); }, [start, end, tap, made]);
 
   // The panels cover part of the picture; the engine centres its subject in the rest.
   useEffect(() => {
     const fit = () => { const e = engine.current; if (!e) return; if (riding) { e.insetTop = phone ? 90 : 0; e.setInsets({ left: 0, bottom: phone ? 150 : 96 }); } else if (phone) { e.insetTop = (panel.current?.offsetHeight ?? 130) + 62; e.setInsets({ left: 0, bottom: (sheet.current?.offsetHeight ?? 0) + (innerHeight > 700 ? 44 : 8) }); } /* room for the name tags above and the hint below */ else { e.insetTop = 40; e.setInsets({ left: 400, bottom: 0 }); } if (!riding && !e.moved && tracks.length) e.frameRoute(); };
     fit(); const o = new ResizeObserver(fit); if (panel.current) o.observe(panel.current); if (sheet.current) o.observe(sheet.current); addEventListener('resize', fit); return () => { o.disconnect(); removeEventListener('resize', fit); };
-  }, [phone, riding, still, tracks]);
+  }, [phone, riding, made, tracks]);
 
   // ---- riding
   const follow = useFollow({ on: riding === 'live', track, engine, onLost: (s) => { setPicked(null); setStart({ ...s, label: w.here }); }, onDenied: () => { setNote(w.gpsNo); setRiding(null); engine.current?.setMode('overview'); } });
   const { offer, stay } = useScout({ on: live && follow.state === 'on', worker, engine, path: mine?.path, lineM: track?.lengthM ?? 0, wind, params, known: taken && taken.way === mine ? taken.known : null });
   const other = useMemo(() => (offer && wind ? lineOf(offer.way, wind) : null), [offer, wind]);
-  useEffect(() => { if (live && track) engine.current?.changeLine(other ? [track, other] : [track], 0, (t, x, z) => putOn(t, x, z, null).d); }, [live, track, other, still]);
+  useEffect(() => { if (live && track) engine.current?.changeLine(other ? [track, other] : [track], 0, (t, x, z) => putOn(t, x, z, null).d); }, [live, track, other, made]);
   const openAbout = () => { setTech(engine.current?.thisPhone ?? null); setAbout(true); };
   const begin = useCallback((how: 'preview' | 'live') => { const e = engine.current; if (!e || !track) return; setTap(null); setPaused(false); e.paused = false; e.live = how === 'live' ? { d: 0, v: 0 } : null; e.pace = how === 'live' ? 1 : 2; setPace(2); e.arm(how === 'preview'); if (how === 'live') { setTaken({ key: tripKey, way: ways[on], known: hour > 0 ? 0 : null }); setHour(0); } setRiding(how); const land = (n: number) => { if (how === 'live' || e.streetsReady >= 1 || n > 24) e.setMode('ride'); else setTimeout(() => land(n + 1), 100); }; land(0); }, [track, tripKey, ways, on, hour]);
   const stop = useCallback(() => { const e = engine.current; setRiding(null); if (e) { e.live = null; e.arm(false); e.setMode('overview'); } }, []);
@@ -188,7 +188,7 @@ export default function App() {
           <div className="ctl">{riding === 'preview' && <><button type="button" onClick={hold} aria-label={paused ? w.resume : w.pause}><I n={paused ? 'play' : 'pause'} /></button><button type="button" onClick={() => setPace(pace === 1 ? 2 : pace === 2 ? 4 : pace === 4 ? 8 : 1)} aria-label={w.faster}>{pace}×</button></>}<button type="button" onClick={stop}>{w.end}</button></div><div className="prog"><Strip track={track} at={st.distM} />{riding === 'preview' && <input type="range" min={0} max={Math.round(track.lengthM)} value={Math.round(st.distM)} onChange={(e) => engine.current?.seek(+e.target.value)} aria-label={w.left} aria-valuetext={metres(track.lengthM - st.distM, lang)} />}</div></section>
       </>}
 
-      {about && <div className="veil" onClick={() => setAbout(false)}><section className="panel about" role="dialog" aria-modal="true" aria-label={w.about} onClick={(e) => e.stopPropagation()}><Logo /><p className="tag">{w.tagline}</p>{wind && <p className="lead"><Dial deg={wind.directionDeg + 180} />{w.windFrom(num(wind.speedMs, 1, lang), compass(wind.directionDeg, w))}{wind.gustMs ? `, ${w.gusts(num(wind.gustMs, 0, lang))}` : ''}</p>}{w.aboutText.map((t) => <p key={t}>{t}</p>)}{phone && <div className="opts"><label>{w.bike}<select value={bike} onChange={(e) => setBike(e.target.value as BikeType)}>{BIKE_TYPES.map((b) => <option key={b.key} value={b.key}>{w.bikes[b.key]}</option>)}</select></label><button type="button" onClick={() => setLang(lang === 'da' ? 'en' : 'da')}>{w.lang}</button></div>}{tech && <p className="tech">{w.thisPhone}: {[w.opened(num(tech.openS, 1, lang)), tech.fps ? w.perS(tech.fps) : '', w.level(tech.step, tech.of), tech.chip.replace(/^ANGLE \(|, OpenGL.*$/g, ''), `${innerWidth} × ${innerHeight} @ ${num(devicePixelRatio, 1, lang)}`].filter(Boolean).join(', ')}</p>}<div className="row"><button type="button" className="go" autoFocus onClick={() => setAbout(false)}>{w.close}</button>{shell.flatMap && <a href={shell.flatMap}>{w.openMap}</a>}</div></section></div>}
+      {about && <div className="veil" onClick={() => setAbout(false)}><section className="panel about" role="dialog" aria-modal="true" aria-label={w.about} onClick={(e) => e.stopPropagation()}><Logo /><p className="tag">{w.tagline}</p>{wind && <p className="lead"><Dial deg={wind.directionDeg + 180} />{w.windFrom(num(wind.speedMs, 1, lang), compass(wind.directionDeg, w))}{wind.gustMs ? `, ${w.gusts(num(wind.gustMs, 0, lang))}` : ''}</p>}{phone && <div className="opts"><label>{w.bike}<select value={bike} onChange={(e) => setBike(e.target.value as BikeType)}>{BIKE_TYPES.map((b) => <option key={b.key} value={b.key}>{w.bikes[b.key]}</option>)}</select></label><button type="button" onClick={() => setLang(lang === 'da' ? 'en' : 'da')}>{w.lang}</button></div>}<div className="opts"><label>{w.picture}<select value={finest ? 'best' : 'auto'} onChange={(e) => { const b = e.target.value === 'best'; setFinest(b); keep('best', b); setTech(null); }}><option value="auto">{w.pictureAuto}</option><option value="best">{w.pictureBest}</option></select></label></div>{finest && <p className="hint">{w.pictureHint}</p>}{tech && <p className="tech">{w.thisPhone}: {[w.opened(num(tech.openS, 1, lang)), tech.fps ? w.perS(tech.fps) : '', w.level(tech.step, tech.of), tech.chip.replace(/^ANGLE \(|, OpenGL.*$/g, ''), `${innerWidth} × ${innerHeight} @ ${num(devicePixelRatio, 1, lang)}`].filter(Boolean).join(', ')}</p>}{w.aboutText.map((t) => <p key={t}>{t}</p>)}<div className="row"><button type="button" className="go" autoFocus onClick={() => setAbout(false)}>{w.close}</button>{shell.flatMap && <a href={shell.flatMap}>{w.openMap}</a>}</div></section></div>}
       {note && <div className="toast" role="status">{note}</div>}
       <footer>{w.credit}</footer>
     </main>

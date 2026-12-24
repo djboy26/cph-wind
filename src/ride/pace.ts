@@ -8,6 +8,8 @@ export interface Step { /** Pixels per screen point while the view moves. */ px:
 /** From best to lightest. The last ones are soft, but only while something moves. */
 export const SMALL: Step[] = [{ px: 2, s: 4 }, { px: 1.5, s: 4 }, { px: 1.25, s: 4 }, { px: 1, s: 2 }, { px: 0.85, s: 0 }, { px: 0.7, s: 0 }, { px: 0.58, s: 0 }];
 export const LARGE: Step[] = [{ px: 1.75, s: 4 }, { px: 1.5, s: 4 }, { px: 1.25, s: 4 }, { px: 1, s: 4 }, { px: 0.86, s: 2 }, { px: 0.75, s: 0 }];
+/** For somebody who asked for the best picture: never soft, even if that means fewer pictures a second. */
+export const FINEST: Step[] = [{ px: 2.25, s: 4 }, { px: 1.75, s: 4 }, { px: 1.4, s: 4 }];
 /** What a picture costs, roughly: a fixed part for the houses themselves, the rest by the pixel. */
 export const cost = ({ px, s }: Step) => 0.3 + px * px * (1 + s * 0.12);
 
@@ -17,8 +19,8 @@ export class Pace {
   at: number; /** Pixels per screen point once the view rests. */ rest: number;
   /** Time between pictures while the view moves, ms: quick to follow, for steering, and slow, to tell people. */
   avg = 17; seen = 0;
-  private hold = 0; private best = 0; readonly steps: Step[]; private readonly most: number;
-  constructor(steps: Step[], from: number, rest: number, most: number) { this.steps = steps; this.at = Math.max(0, Math.min(steps.length - 1, Math.round(from))); this.most = most; this.rest = Math.max(Math.min(REST_MIN, most), Math.min(most, rest)); }
+  private hold = 0; private best = 0; readonly steps: Step[]; private readonly most: number; private readonly least: number;
+  constructor(steps: Step[], from: number, rest: number, most: number, least = REST_MIN) { this.steps = steps; this.least = Math.min(least, most); this.at = Math.max(0, Math.min(steps.length - 1, Math.round(from))); this.most = most; this.rest = Math.max(this.least, Math.min(most, rest)); }
   get step() { return this.steps[this.at]; }
   /** Drawing is hard work here: spare the phone wherever it does not show. */
   get slow() { return this.at >= 3; }
@@ -38,5 +40,5 @@ export class Pace {
   private set(k: number, hold: number) { this.at = k; this.hold = hold; this.avg = 18; }
 
   /** `n` of the finer pictures of a resting view took `ms` together. */
-  rested(n: number, ms: number) { const one = ms / Math.max(1, n); if (one > 70) this.rest = Math.max(Math.min(REST_MIN, this.most), this.rest * 0.8); else if (one < 26) this.rest = Math.min(this.most, this.rest * 1.15); }
+  rested(n: number, ms: number) { const one = ms / Math.max(1, n); if (one > 70) this.rest = Math.max(this.least, this.rest * 0.8); else if (one < 26) this.rest = Math.min(this.most, this.rest * 1.15); }
 }

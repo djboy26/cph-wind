@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { dataUrl } from '../data/base';
-import { Aerial } from './aerial';
+import { Aerial, HALF, QUARTER } from './aerial';
 import { parkedBike, plainBike } from './bike';
 import type { TileMesh } from './cityMesh';
 import { RideEngine } from './engine';
@@ -15,7 +15,7 @@ import { plain, shared } from './materials';
 import { CityModel } from './model';
 import type { ModelMeta } from './modelMesh';
 import { pointAt, type Track } from './nav';
-import { LARGE, Pace, SMALL } from './pace';
+import { FINEST, LARGE, Pace, SMALL } from './pace';
 import { StillPicture } from './still';
 import { loadPhotos } from './surfaces';
 
@@ -30,7 +30,7 @@ interface Tile { key: string; i: number; j: number; state: 'wait' | 'loading' | 
 export interface Places { onPick: (p: { x: number; z: number }) => void; onRoute: (k: number) => void }
 
 export class AppEngine extends RideEngine {
-  readonly model: CityModel; readonly aerial: Aerial;
+  readonly model: CityModel; readonly aerial: Aerial; /** The same photo at 25 cm, for what is nearest. */ readonly close: Aerial;
   private readonly low: boolean;
   private readonly picture: StillPicture;
   private readonly tiles = new Map<string, Tile>(); private have = new Set<string>(); private into: Tile | null = null; private idle: Worker[] = [];
@@ -40,16 +40,16 @@ export class AppEngine extends RideEngine {
   private armed = false; private photosAsked = false;
   /** Told how much of the first picture is here, 0..1. */
   onReady: (f: number) => void = () => {};
-  taps: Places | null = null;
+  taps: Places | null = null; private readonly best: boolean;
 
-  constructor(host: HTMLElement, opts: { quality: 'high' | 'low'; reducedMotion: boolean }) {
-    super(host, { ...opts, later: true });
+  constructor(host: HTMLElement, opts: { quality: 'high' | 'low' | 'best'; reducedMotion: boolean }) {
+    super(host, { ...opts, quality: opts.quality === 'low' ? 'low' : 'high', later: true }); this.best = opts.quality === 'best'; if (this.best) this.budgetMs = 2500;
     this.fine = true; this.wide = 1.45; shared.uCalm.value = 0.42; this.low = opts.quality === 'low'; this.picture = new StillPicture(this.low ? 12 : 24, 4);
     this.sun.shadow.mapSize.setScalar(this.low ? 1024 : 2048); this.sun.shadow.radius = 1.2; this.renderer.shadowMap.autoUpdate = false; this.sun.layers.enableAll();
-    this.camera.layers.enableAll(); { let was: number[] = []; try { was = JSON.parse(localStorage.getItem(PACE) ?? '[]') as number[]; } catch { /* not kept here */ } const most = Math.min(devicePixelRatio, 2.25); this.tuner = new Pace(this.low ? SMALL : LARGE, was[0] ?? (this.low ? 2 : 1), was[1] ?? (this.low ? 1.75 : most), most); }
+    this.camera.layers.enableAll(); { let was: number[] = []; try { was = JSON.parse(localStorage.getItem(PACE) ?? '[]') as number[]; } catch { /* not kept here */ } const most = Math.min(devicePixelRatio, this.best ? 2.6 : 2.25); this.tuner = this.best ? new Pace(FINEST, 0, most, most, most) : new Pace(this.low ? SMALL : LARGE, was[0] ?? (this.low ? 2 : 1), was[1] ?? (this.low ? 1.75 : most), most); }
     this.pixel = this.screenPx(this.tuner.step.px); this.picture.samples = this.tuner.step.s; this.picture.part = Math.min(1, this.tuner.step.px / this.pixel); this.renderer.setPixelRatio(this.pixel); for (const k of TOUCH) addEventListener(k, this.touch, { capture: true, passive: true });
-    this.aerial = new Aerial(this.renderer, this.low, () => this.stale());
-    this.model = new CityModel({ aerial: this.aerial, small: this.low, season: this.season, kit: this.kit, changed: () => { this.stale(); this.onReady(this.ready); }, onMeta: (m) => this.meet(m), onSky: (s) => { this.skyPix = { ...s, n: 1 }; } });
+    this.aerial = new Aerial(this.renderer, HALF, this.low ? 4 : 6, () => this.stale()); this.close = new Aerial(this.renderer, QUARTER, this.low ? 0 : this.renderer.capabilities.maxTextureSize >= 8192 ? 4 : 3, () => this.stale());
+    this.model = new CityModel({ aerial: this.aerial, close: this.close, small: this.low, season: this.season, kit: this.kit, changed: () => { this.stale(); this.onReady(this.ready); }, onMeta: (m) => this.meet(m), onSky: (s) => { this.skyPix = { ...s, n: 1 }; } });
     this.scene.add(this.model.group);
     for (const o of [this.streaks.mesh, this.rain.mesh, this.farSnow.mesh, this.routeGroup, this.altGroup]) o.traverse((q) => q.layers.set(OVER));
     const cap = this.low ? 26 : 90, make = (g: THREE.BufferGeometry, m: THREE.Material) => { const im = new THREE.InstancedMesh(g, m, cap); im.count = 0; im.frustumCulled = false; im.receiveShadow = true; im.setColorAt(0, new THREE.Color(1, 1, 1)); this.scene.add(im); return im; };
@@ -270,9 +270,9 @@ export class AppEngine extends RideEngine {
   protected override lightUp(light: Light, w: Weather) {
     super.lightUp(light, w); this.sunny = this.sun.castShadow; this.sun.castShadow = true; // switching shadows off would mean a second set of shaders
     this.eyeWide = this.light!.isDark ? 1.15 : 1.5; this.eyeShade = 1.55; this.eyeDark = 0.7; if (this.light!.lamps > 0.02) this.model.lamps();
-    { const l = this.light!, c = l.ground, m = Math.max(1e-6, c.r * 0.25 + c.g * 0.6 + c.b * 0.15), k = l.isDark ? 0 : 0.62 + 0.33 * w.cloud, cool = l.isDark ? 0 : 0.05 * w.cloud, f = (v: number) => Math.pow(m / Math.max(1e-6, v), k); this.picture.white.set(f(c.r) * (1 - cool), f(c.g), f(c.b) * (1 + 1.6 * cool)); this.picture.punch.value = l.isDark ? 1 : l.strength > 0.5 ? 1.1 : 1.22; } // a grey day needs a little help, as in any photograph
+    { const l = this.light!, c = l.ground, lift = l.isDark || l.strength > 0.5 ? 1 : 1 + 0.16 * w.cloud, m = Math.max(1e-6, c.r * 0.25 + c.g * 0.6 + c.b * 0.15), k = l.isDark ? 0 : 0.62 + 0.33 * w.cloud, cool = l.isDark ? 0 : 0.05 * w.cloud, f = (v: number) => Math.pow(m / Math.max(1e-6, v), k); this.picture.white.set(f(c.r) * (1 - cool), f(c.g), f(c.b) * (1 + 1.6 * cool)).multiplyScalar(lift); this.picture.punch.value = l.isDark ? 1 : l.strength > 0.5 ? 1.1 : 1.22; } // a grey day needs a little help, as in any photograph
     // Arrows are white, or ink on snow: blue and red are kept for what the wind does to the rider.
-    { const ink = this.light!.snow > 0.3 && !this.light!.isDark; for (const b of shared.uBands.value) beforeTone(ink ? '#17242f' : '#ffffff', this.light!.exposure, b); beforeTone(ink ? '#ffffff' : '#0d1a26', this.light!.exposure, shared.uCasing.value); shared.uCase.value = 1; }
+    { const ink = this.light!.snow > 0.3 && !this.light!.isDark; for (const b of shared.uBands.value) beforeTone(ink ? '#17242f' : '#ffffff', this.light!.exposure, b); beforeTone(ink ? '#ffffff' : '#0d1a26', this.light!.exposure, shared.uCasing.value); const bright = !this.light!.isDark && this.light!.strength > 0.5; shared.uCase.value = bright ? 1.6 : 1; this.model.print(bright ? 0.85 : 0.94); } // on sunlit asphalt the dark edge carries the arrow
     if (this.lines.length) { const l = this.lines; this.lines = []; this.setRoutes(l, this.on); } this.routeEdge.value = 1; this.stale();
   }
 
@@ -319,7 +319,7 @@ export class AppEngine extends RideEngine {
   }
   /** The screen itself never gets coarser than this while things move: arrows, way and rider cost little and must stay crisp. */
   private screenPx(px: number) { return Math.min(devicePixelRatio, Math.max(1.25, px)); }
-  private keepPace() { try { localStorage.setItem(PACE, JSON.stringify([this.tuner.at, +this.tuner.rest.toFixed(2)])); } catch { /* not kept, then */ } }
+  private keepPace() { if (this.best) return; try { localStorage.setItem(PACE, JSON.stringify([this.tuner.at, +this.tuner.rest.toFixed(2)])); } catch { /* not kept, then */ } }
   /** For the line about this phone in the app: pictures a second while moving, how finely, and on what. */
   get thisPhone() { const gl = this.renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'), P = this.tuner; return { openS: this.openedAt / 1000, fps: P.seen ? Math.round(1000 / P.seen) : 0, step: P.at + 1, of: P.steps.length, rest: P.rest, chip: String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) }; }
   private setPixel(p: number) { if (Math.abs(p - this.pixel) < 0.01) return; this.pixel = p; this.renderer.setPixelRatio(p); this.picture.stale(); }
@@ -327,13 +327,14 @@ export class AppEngine extends RideEngine {
 
   override frame(dt: number, draw = true) {
     super.frame(dt, draw); if (this.tick % 9 === 0 || this.armed) this.stream();
-    if (this.eyeLevel && this.tick % 5 === 0) this.crowns(); if (this.tick % 6 === 0) this.sharpen(); this.aerial.step(dt);
+    if (this.eyeLevel && this.tick % 5 === 0) this.crowns(); if (this.tick % 6 === 0) this.sharpen(); this.aerial.step(dt); this.close.step(dt);
   }
 
   /** Sharp photo tiles for what the camera sees from close enough. */
   private sharpen() {
-    this.aerial.open = this.ready >= 1; const c = this.camera, f = new THREE.Vector3(); c.getWorldDirection(f); const down = Math.hypot(f.x, f.z) < 0.25;
-    this.aerial.look(c.position, down ? { x: 0, z: 0 } : f, (2 * Math.tan(THREE.MathUtils.degToRad(c.fov / 2))) / Math.max(1, this.host.clientHeight) / Math.min(1.5, devicePixelRatio), this.low ? 2 : 1.5);
+    this.aerial.open = this.close.open = this.ready >= 1; const c = this.camera, f = new THREE.Vector3(); c.getWorldDirection(f); const down = Math.hypot(f.x, f.z) < 0.25;
+    const to = down ? { x: 0, z: 0 } : f, perPx = (2 * Math.tan(THREE.MathUtils.degToRad(c.fov / 2))) / Math.max(1, this.host.clientHeight) / Math.min(1.5, devicePixelRatio);
+    this.aerial.look(c.position, to, perPx, this.low ? 2 : 1.5); this.close.look(c.position, to, perPx, 0.5);
   }
 
   protected override paint(dt: number) {
@@ -350,13 +351,13 @@ export class AppEngine extends RideEngine {
       this.model.pass(this.picture.n + 1); this.picture.pass(r, this.scene, c, this.sun, this.sunny); this.model.pass(0); const { n, spent } = this.picture;
       if (n >= 4 && spent > this.budgetMs) this.picture.settle(); if (this.picture.done && n > 1) { P.rested(n - 1, spent); this.keepPace(); }
     }
-    if (!still) { r.shadowMap.needsUpdate = this.sunny && (this.mode === 'overview' || !this.low || this.tick % (P.slow ? 4 : 2) === 0); this.picture.city(r, this.scene, c); }
+    if (!still) { r.shadowMap.needsUpdate = this.sunny && (this.mode === 'overview' || !this.low || this.tick % (P.slow ? 4 : 2) === 0); if (!step.s) this.model.pass(1); this.picture.city(r, this.scene, c); this.model.pass(0); } // without samples along edges, twigs are thinned out by the dot instead, or they turn into black blots
     this.picture.show(r); r.autoClear = false; c.layers.set(OVER); r.render(this.scene, c); c.layers.enableAll(); r.autoClear = true;
   }
 
   /** For the measuring script. */
   override probe() { const p = super.probe(); return { ...p, tiles: this.ready >= 1 ? 2 : 0, of: 2, shown: this.eyeLevel ? [...this.tiles.values()].filter((t) => t.state === 'shown').length : this.aerial.shown, still: this.picture.n, pixel: this.pixel }; }
-  override dispose() { for (const k of TOUCH) removeEventListener(k, this.touch, { capture: true }); this.aerial.dispose(); this.model.dispose(); this.picture.free(); super.dispose(); }
+  override dispose() { for (const k of TOUCH) removeEventListener(k, this.touch, { capture: true }); this.aerial.dispose(); this.close.dispose(); this.model.dispose(); this.picture.free(); super.dispose(); }
 }
 
 const same = (a: THREE.Matrix4, b: THREE.Matrix4) => { for (let i = 0; i < 16; i++) if (Math.abs(a.elements[i] - b.elements[i]) > 1e-6 * (1 + Math.abs(b.elements[i]))) return false; return true; };

@@ -19,12 +19,12 @@ const hole = {
   /** Which of the resting picture's passes is being drawn, 0 while moving: thin twigs are then drawn in dots that average out. */
   uPass: { value: 0 },
   /** How much of a wall's own colour is kept, 0..1. */
-  uVivid: { value: 0.3 },
+  uVivid: { value: 0.44 },
   /** The photo's brightness as the colour of a surface, and how much of its colour is kept. */
-  uPrint: { value: new THREE.Vector2(0.84, 1.12) },
+  uPrint: { value: new THREE.Vector2(0.94, 1.14) },
   /** Streets of the region, for their light after dark. */
   uWideRoad: { value: blank([0, 0, 0, 255]) },
-  ...({} as Aerial['uniforms']),
+  ...({} as Record<string, { value: unknown }>),
   uMask: { value: null as THREE.DataTexture | null }, uGrid: { value: new THREE.Vector4(0, 0, 1, 1) },
   uGround: { value: blank([120, 118, 112, 255]) }, uLand: { value: blank([255, 255, 255, 255]) }, uNear: { value: new THREE.Vector4(0, 0, 1, 1) },
   uWide: { value: blank([120, 118, 112, 255]) }, uWideLand: { value: blank([255, 255, 255, 255]) }, uWideR: { value: new THREE.Vector4(0, 0, 1, 1) },
@@ -45,26 +45,61 @@ const SNOW = 'vec3(0.80, 0.83, 0.87)';
 const WALL = /* glsl */`
   vec2 along = vec2(-vWNor.z, vWNor.x); float u = dot(vWPos.xz, along), y = vWPos.y;`;
 
+/**
+ * Fronts the way Copenhagen builds them: whole storeys between a plinth and a cornice, windows spread
+ * evenly over each wall in white frames, shops at the street, and long blocks made of several houses.
+ * Steep roofs do not wear the photo, which from straight above has seen only their edge: they get its
+ * colour, courses of tile or slate, and dormers. Everything fades to its own average before it can shimmer.
+ */
+const FRONT = /* glsl */`
+  float cover(float inside, float px) { return clamp(inside / px + 0.5, 0.0, 1.0); }
+  float pane(vec2 q, vec2 half2, vec2 px) { return cover(half2.x - abs(q.x), px.x) * cover(half2.y - abs(q.y), px.y); }`;
+
 function buildings() {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0 });
   return withHole(patch(m, {
-    vertPars: 'attribute vec4 aCol, aTag; uniform sampler2D uMask; varying vec3 vCol; flat varying float vId; varying float vEave; flat varying int vStyle;',
-    vert: `vCol = aCol.rgb / 255.0; vStyle = int(aCol.a + 0.5); vId = aTag.z; vEave = aTag.w * 0.25; ${TAG_VERT}`,
-    fragPars: `varying vec3 vCol; flat varying float vId; varying float vEave; flat varying int vStyle; uniform float uLit; ${PHOTO}`,
+    vertPars: 'attribute vec4 aCol, aTag; attribute float aU, aLen; uniform sampler2D uMask; varying vec3 vCol; flat varying float vId, vLen; varying float vEave, vU; flat varying int vStyle;',
+    vert: `vCol = aCol.rgb / 255.0; vStyle = int(aCol.a + 0.5); vId = aTag.z; vEave = aTag.w * 0.25; vU = aU / 16.0; vLen = aLen; ${TAG_VERT}`,
+    fragPars: `varying vec3 vCol; flat varying float vId, vLen; varying float vEave, vU; flat varying int vStyle; uniform float uLit; ${PHOTO} ${FRONT}`,
     color: /* glsl */`
-      vec3 b = pow(vCol, vec3(2.2)); gRough = 0.9;
+      vec3 b = pow(vCol, vec3(2.2)); gRough = 0.9; float y = vWPos.y;
       if (vStyle == ${ROOF}) {
-        b = fromAbove(vWPos.xz);
+        b = fromAbove(vWPos.xz); float steep = 1.0 - smoothstep(0.60, 0.66, vWNor.y);
+        float sy = (y - vEave) / max(0.4, sqrt(max(0.0, 1.0 - vWNor.y * vWNor.y))); vec2 pr = vec2(fwidth(vU), fwidth(sy));
+        if (steep > 0.0) {
+          vec2 q = vWPos.xz - normalize(vWNor.xz + 1e-5) * 1.3; vec3 t = calm(textureLod(uGround, (q - uNear.xy) / uNear.zw, 0.0).rgb, uPrint.y) * uPrint.x;
+          t *= (0.88 + 0.24 * vn(vec2(vU * 0.8, sy * 0.7))) * (1.0 - 0.20 * smoothstep(0.62, 1.0, fract(sy / 0.36)) * (1.0 - smoothstep(0.25, 0.8, pr.y / 0.36)));
+          float rise = floor(vLen / 16.0), L = mod(vLen, 16.0) * 2.0; L = L > 29.0 ? 400.0 : L;
+          if (rise > 2.5 && L > 5.0) { // dormers
+            float bw = 3.0 + 1.2 * h21(vec2(vId, 5.0)), n = floor((L - 1.6) / bw), k = floor(vU / bw + n * 0.5); vec2 d = vec2(vU - (k + 0.5 - n * 0.5) * bw, sy - 1.35); float in1 = step(0.0, k) * step(k, n - 1.0), near = 1.0 - smoothstep(0.5, 1.6, max(pr.x, pr.y));
+            float box = pane(d, vec2(0.62, 0.84), pr) * in1, glass = pane(d - vec2(0.0, -0.03), vec2(0.43, 0.62), pr) * in1; t = mix(t, vec3(0.42, 0.42, 0.40), box * near * 0.85); t = mix(t, vec3(0.035, 0.04, 0.048), glass * near * 0.9);
+            t *= 1.0 - 0.35 * pane(d - vec2(0.76, -0.1), vec2(0.14, 0.8), pr) * in1 * near;
+            float on = step(1.0 - uLit, h21(vec2(k, 9.0) + vId)); gEmit = vec3(1.0, 0.86, 0.66) * glass * near * on * 0.026;
+          }
+          b = mix(b, t, steep);
+        }
         b = mix(b, ${SNOW} * (0.80 + 0.75 * min(dot(b, vec3(0.3, 0.55, 0.15)), 0.32)), smoothstep(0.30, 0.8, uSnow + (fb3(vWPos.xz * 0.4) - 0.5) * 0.5) * smoothstep(0.30, 0.75, vWNor.y)); b *= 1.0 - 0.22 * uWet; gRough = mix(0.86, 0.4, uWet * 0.7); gSky = 0.98;
       } else {
-        { float l = dot(b, vec3(0.3, 0.55, 0.15)); b = mix(vec3(mix(0.34, l, 0.45)) * vec3(1.02, 1.0, 0.97), b, uVivid); } ${WALL}
-        vec2 w = vec2(u / 2.7, y / 3.15), a = fract(w), fw = fwidth(w); float keep = 1.0 - smoothstep(0.25, 0.8, max(fw.x, fw.y)), top = step(y, vEave - 0.7) * step(0.6, y);
-        float win = smoothstep(0.24 - fw.x, 0.24 + fw.x, a.x) * smoothstep(0.76 + fw.x, 0.76 - fw.x, a.x) * smoothstep(0.22 - fw.y, 0.22 + fw.y, a.y) * smoothstep(0.80 + fw.y, 0.80 - fw.y, a.y) * top;
-        float glass = mix(0.30 * top, win, keep); vec3 V = normalize(vWPos - cameraPosition), Rf = reflect(V, normalize(vWNor)); vec3 sky = textureLod(uSkyCube, vec3(Rf.x, abs(Rf.y) + 0.1, Rf.z), 3.0).rgb;
-        b *= 0.86 + 0.26 * fb3(vec2(u, y) * vec2(0.4, 0.3)); b *= mix(0.74, 1.0, smoothstep(0.0, 3.5, y)); b *= 1.0 - 0.16 * uWet;
+        // A long block is several houses side by side.
+        float L = vLen > 126.5 ? 63.5 : vLen * 0.5, houses = max(1.0, floor(L / 21.0 + 0.4)), Lh = L / houses, at = floor(vU / Lh + houses * 0.5), u = vU - (at + 0.5 - houses * 0.5) * Lh, id = vId + at * 23.0; vec2 px = vec2(fwidth(vU), fwidth(y)) + 1e-4;
+        { float l = dot(b, vec3(0.3, 0.55, 0.15)); b = mix(vec3(mix(0.34, l, 0.55)) * vec3(1.03, 1.0, 0.95), b, uVivid); }
+        float tone = h21(vec2(id, 1.0)); b *= mix(vec3(1.0), tone < 0.24 ? vec3(1.10, 0.98, 0.76) : tone < 0.42 ? vec3(1.02, 0.80, 0.66) : tone < 0.58 ? vec3(0.90, 0.93, 0.95) : tone < 0.80 ? vec3(1.10, 1.07, 1.01) : vec3(0.88, 0.80, 0.70), 0.62);
+        float floors = max(1.0, floor((vEave - 0.5) / 3.25 + 0.3)), sh = max(2.4, (vEave - 0.55) / floors), row = clamp(floor(y / sh), 0.0, floors - 1.0), fy = y - row * sh;
+        float bw = mix(1.9, 2.7, h21(vec2(id, 3.0))), n = floor((Lh - 0.8) / bw); bw = (Lh - 0.8) / max(1.0, n); float k = floor(u / bw + n * 0.5), fx = u - (k + 0.5 - n * 0.5) * bw, in1 = step(0.5, n) * step(0.0, k) * step(k, n - 1.0) * step(3.0, vEave);
+        float shop = step(row, 0.5) * step(0.5, h21(vec2(id, 9.0))) * step(5.0, Lh) * step(2.5, floors); vec2 hs = mix(vec2(0.46 + 0.14 * h21(vec2(id, 4.0)), min(0.90, sh * 0.29)), vec2(bw * 0.40, 1.18), shop); vec2 d = vec2(fx, fy - mix(0.88 + hs.y, 1.72, shop));
+        float keep = 1.0 - smoothstep(0.35, 0.95, max(px.x / bw, px.y / sh)), share = in1 * 4.0 * hs.x * hs.y / (bw * sh), glass = mix(share, pane(d, hs, px) * in1, keep), frame = pane(d, hs + 0.10, px) * in1 * keep;
+        float bars = max(pane(vec2(d.x, 0.0), vec2(0.035, 1.0), px), pane(vec2(0.0, d.y - hs.y * 0.32), vec2(1.0, 0.035), px)) * (1.0 - shop) * keep;
+        b *= 0.88 + 0.22 * fb3(vec2(u, y) * vec2(0.4, 0.3) + id); float fine = 1.0 - smoothstep(0.25, 0.9, px.y);
+        b *= mix(0.70, 1.0, smoothstep(0.0, 3.5, y)); b *= 1.0 - 0.22 * cover(0.75 - y, px.y); // plinth
+        b *= 1.0 + 0.16 * pane(vec2(0.0, y - vEave + 0.24), vec2(1.0, 0.24), px) - 0.26 * pane(vec2(0.0, y - vEave + 0.72), vec2(1.0, 0.22), px); // cornice and what it shades
+        if (floors > 2.5) b *= 1.0 + (0.12 * pane(vec2(0.0, y - sh + 0.10), vec2(1.0, 0.14), px) - 0.16 * pane(vec2(0.0, y - sh + 0.36), vec2(1.0, 0.12), px)) * fine; // the band over the ground floor
+        b *= 1.0 - 0.30 * pane(d + vec2(0.0, hs.y + 0.22), vec2(hs.x + 0.06, 0.09), px) * in1 * keep; // under the sill
+        b *= 1.0 - 0.10 * smoothstep(0.22, 0.0, abs(Lh * 0.5 - abs(u))) * step(1.5, houses) * fine; b *= 1.0 - 0.16 * uWet;
+        vec3 V = normalize(vWPos - cameraPosition), Rf = reflect(V, normalize(vWNor)); vec3 sky = textureLod(uSkyCube, vec3(Rf.x, abs(Rf.y) + 0.1, Rf.z), 3.0).rgb; vec2 cell = vec2(k, row) + id;
         float seen = skySeen(vWPos.xz + vWNor.xz * 3.0), rise = smoothstep(0.0, max(8.0, vEave), y); gSky = mix(pow(seen, 0.9) * 0.92, 1.0, rise * rise);
-        float on = mix(uLit, step(1.0 - uLit, h21(floor(w) + vId)), keep); vec3 lamp = mix(vec3(1.0, 0.82, 0.62), vec3(1.0, 0.93, 0.82), h21(floor(w) + vId + 3.0)) * on * mix(0.040, 0.020, keep);
-        b = mix(b, vec3(0.035, 0.04, 0.045), glass * 0.86); gEmit = glass * (sky * 0.07 * gSky + lamp); gLamp = lampAt(vWPos.xz + vWNor.xz * 2.5, y, 1.0) * vec3(0.62, 0.68, 0.80);
+        float on = mix(uLit, step(1.0 - uLit, h21(cell)), keep); vec3 lamp = mix(vec3(1.0, 0.82, 0.62), vec3(1.0, 0.93, 0.82), h21(cell + 3.0)) * on * mix(0.040, 0.020, keep);
+        b = mix(b, vec3(0.60, 0.60, 0.57), frame * 0.75); float clear = glass * (1.0 - 0.75 * bars); b = mix(b, vec3(0.030, 0.036, 0.042), clear * 0.92);
+        gEmit = clear * (sky * mix(0.045, 0.17, pow(h21(cell + 7.0), 2.0) * keep) * gSky + lamp); gLamp = lampAt(vWPos.xz + vWNor.xz * 2.5, y, 1.0) * vec3(0.62, 0.68, 0.80);
       }
       diffuseColor.rgb = b;`,
   }, 'model-buildings'));
@@ -119,7 +154,7 @@ function treeMaterial(map: THREE.Texture | null) {
   return withHole(patch(m, {
     vertPars: 'uniform sampler2D uMask; uniform vec4 uGrid;', vert: TREE_VERT, fragPars: 'uniform float uPass;',
     color: /* glsl */`
-      ${map ? 'float cover = min(1.0, diffuseColor.a * mix(1.15, 2.0, smoothstep(2.0, 12.0, 512.0 * fwidth(vMapUv.x)))); if (uPass > 0.0) { if (cover < h21(gl_FragCoord.xy + uPass * 19.7)) discard; cover = 1.0; } else if (cover < 0.04) discard; diffuseColor.a = cover; diffuseColor.rgb *= vec3(0.50, 0.46, 0.42);' : 'diffuseColor.rgb *= vec3(0.085, 0.125, 0.040) * (0.62 + 0.55 * smoothstep(2.0, 12.0, vWPos.y)) * (0.7 + 0.7 * vn(vWPos.xz * 1.6 + vWPos.y * 1.3));'}
+      ${map ? 'float cover = min(1.0, diffuseColor.a * mix(1.15, 2.0, smoothstep(2.0, 12.0, 512.0 * fwidth(vMapUv.x)))); if (uPass > 0.0) { if (cover < h21(gl_FragCoord.xy + uPass * 19.7)) discard; cover = 1.0; } else if (cover < 0.04) discard; diffuseColor.a = cover; diffuseColor.rgb *= vec3(0.50, 0.46, 0.42);' : 'diffuseColor.rgb *= vec3(0.072, 0.098, 0.038) * (0.62 + 0.55 * smoothstep(2.0, 12.0, vWPos.y)) * (0.7 + 0.7 * vn(vWPos.xz * 1.6 + vWPos.y * 1.3)); { vec3 q = vWPos * 0.9; float tuft = fb3(q.xy + q.z * 0.7) + fb3(q.zy - q.x * 0.6 + 5.0), far = smoothstep(0.35, 1.2, fwidth(q.x) + fwidth(q.y) + fwidth(q.z)); diffuseColor.rgb *= mix(0.30 + 0.72 * tuft, 1.0, far); gBump = (vec3(vn(q.zy * 1.7), vn(q.xz * 1.7 + 9.0), vn(q.xy * 1.7 + 4.0)) - 0.5) * 1.5 * (1.0 - far); }'}
       float ts = skySeen(vWPos.xz); gSky = mix(0.55, 1.0, smoothstep(1.0, 11.0, vWPos.y)) * mix(0.65, 1.0, ts); gLamp = lampAt(vWPos.xz, vWPos.y, 0.8) * 1.6; diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW}, uSnow * 0.42);`,
   }, `model-tree-${!!map}`));
 }
@@ -132,7 +167,7 @@ function treeDepth(map: THREE.Texture | null) {
 /** A crown in leaf from afar: a lumpy ball on nothing; its trunk is hidden under it from above. */
 function lump(detail: number) {
   const g = new THREE.IcosahedronGeometry(0.42, detail), P = g.attributes.position, v = new THREE.Vector3(), N = g.attributes.normal;
-  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const n = v.clone().normalize(), k = 1 + 0.16 * Math.sin(n.x * 7 + 1) * Math.cos(n.z * 6 + n.y * 4); P.setXYZ(i, v.x * k, 0.60 + v.y * k * 0.9, v.z * k); N.setXYZ(i, n.x, n.y, n.z); }
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const n = v.clone().normalize(), k = 1 + 0.15 * Math.sin(n.x * 7 + 1) * Math.cos(n.z * 6 + n.y * 4) + 0.07 * Math.sin(n.x * 13 + n.y * 11) * Math.sin(n.z * 12 + 2); P.setXYZ(i, v.x * k, 0.60 + v.y * k * 0.9, v.z * k); N.setXYZ(i, n.x, n.y, n.z); }
   g.deleteAttribute('uv'); return g;
 }
 
@@ -142,7 +177,7 @@ async function picture(name: string, srgb: boolean): Promise<{ t: THREE.Texture;
   t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (!srgb) t.format = THREE.RedFormat; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; t.needsUpdate = true; return { t, b };
 }
 
-export interface ModelOpts { aerial: Aerial; small: boolean; season: Season; kit: TreeKit; /** Called whenever something new can be seen. */ changed: () => void; onMeta: (m: ModelMeta) => void; onSky: (s: { d: Uint8Array; w: number; h: number; r: number[] }) => void }
+export interface ModelOpts { aerial: Aerial; close: Aerial; small: boolean; season: Season; kit: TreeKit; /** Called whenever something new can be seen. */ changed: () => void; onMeta: (m: ModelMeta) => void; onSky: (s: { d: Uint8Array; w: number; h: number; r: number[] }) => void }
 
 export class CityModel {
   readonly group = new THREE.Group();
@@ -154,7 +189,7 @@ export class CityModel {
   private readonly o: ModelOpts; private lampsAsked = false; private farAsked = false;
 
   constructor(o: ModelOpts) {
-    this.o = o; Object.assign(hole, o.aerial.uniforms); const s = o.small ? '-s' : '', bare = o.season === 'bare', leaves = treeMaterial(bare ? o.kit.farMap : null); if (o.season === 'autumn') leaves.color.set('#e8b25a');
+    this.o = o; Object.assign(hole, o.aerial.uniforms, o.close.uniforms); const s = o.small ? '-s' : '', bare = o.season === 'bare', leaves = treeMaterial(bare ? o.kit.farMap : null); if (o.season === 'autumn') leaves.color.set('#e8b25a');
     this.mats = { walls: buildings(), boxes: boxes(), ground: ground(), trees: leaves };
     this.worker.onmessage = (e: MessageEvent<ModelOut>) => this.take(e.data);
     this.worker.postMessage({ model: dataUrl('app/model.bin.gz') });
@@ -189,7 +224,7 @@ export class CityModel {
   private take(m: ModelOut) {
     if (m.type === 'error') { console.warn('city model', m.what); return; }
     if (m.type === 'meta') {
-      this.meta = m.meta; const [i0, j0, nx, nz] = m.meta.grid, t = new THREE.DataTexture(new Uint8Array(nx * nz), nx, nz, THREE.RedFormat); t.needsUpdate = true; hole.uMask.value = t; hole.uGrid.value.set(i0, j0, nx, nz); this.o.aerial.setGrid(m.meta.grid, m.meta.tiles);
+      this.meta = m.meta; const [i0, j0, nx, nz] = m.meta.grid, t = new THREE.DataTexture(new Uint8Array(nx * nz), nx, nz, THREE.RedFormat); t.needsUpdate = true; hole.uMask.value = t; hole.uGrid.value.set(i0, j0, nx, nz); this.o.aerial.setGrid(m.meta.grid, m.meta.tiles); this.o.close.setGrid(m.meta.grid, m.meta.tiles);
       hole.uNear.value.fromArray(m.meta.near); hole.uWideR.value.fromArray(m.meta.wide); shared.uSkyRect.value.fromArray(m.meta.near); this.sheet(m.meta); if (this.skyCopy) this.o.onSky({ ...this.skyCopy, r: m.meta.near }); this.o.onMeta(m.meta);
     }
     if (m.type === 'pieces') { this.raise(m.pieces); this.step(); }
@@ -207,14 +242,15 @@ export class CityModel {
   private raise(list: PieceMesh[]) {
     const mat = this.mats.walls, dm = depth();
     for (const p of list) {
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p.pos, 4)); g.setAttribute('normal', new THREE.BufferAttribute(p.nor, 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(p.col, 4)); g.setAttribute('aTag', new THREE.BufferAttribute(p.tag, 4)); g.setIndex(new THREE.BufferAttribute(p.index, 1));
+      const g = new THREE.BufferGeometry(), P = new THREE.InterleavedBuffer(p.pos, 4), N = new THREE.InterleavedBuffer(p.nor, 4), at = (b: THREE.InterleavedBuffer, n: number, o: number, unit: boolean) => new THREE.InterleavedBufferAttribute(b, n, o, unit);
+      g.setAttribute('position', at(P, 3, 0, false)); g.setAttribute('aU', at(P, 1, 3, false)); g.setAttribute('normal', at(N, 3, 0, true)); g.setAttribute('aLen', at(N, 1, 3, false)); g.setAttribute('aCol', new THREE.BufferAttribute(p.col, 4)); g.setAttribute('aTag', new THREE.BufferAttribute(p.tag, 4)); g.setIndex(new THREE.BufferAttribute(p.index, 1));
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (p.top / 2) * UNIT, 0), Math.hypot(p.r, p.top / 2) * UNIT);
       const m = new THREE.Mesh(g, mat); m.customDepthMaterial = dm; m.position.set(p.x, 0, p.z); m.scale.setScalar(1 / UNIT); m.castShadow = m.receiveShadow = true; this.add(m);
     }
   }
 
   private plant(list: Trees[]) {
-    const bare = this.o.season === 'bare', geo = bare ? this.o.kit.far : lump(this.o.small ? 0 : 1), mat = this.mats.trees, dm = treeDepth(bare ? this.o.kit.farMap : null);
+    const bare = this.o.season === 'bare', geo = bare ? this.o.kit.far : lump(this.o.small ? 1 : 2), mat = this.mats.trees, dm = treeDepth(bare ? this.o.kit.farMap : null);
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), S = new THREE.Vector3(), P = new THREE.Vector3(), c = new THREE.Color();
     for (const t of list) {
       const n = t.at.length / 4, im = new THREE.InstancedMesh(geo, mat, n); im.customDepthMaterial = dm;
@@ -240,7 +276,8 @@ export class CityModel {
 
   /** Tells the twigs which pass of the resting picture is being drawn. */
   pass(n: number) { hole.uPass.value = n; }
-  vivid(k: number) { hole.uVivid.value = k; this.o.changed(); }
+  /** How light the photo is printed: paler under cloud, or the grey day swallows it. */
+  print(k: number) { hole.uPrint.value.x = k; }
   /** Opens or closes the hole a street-level tile needs. */
   cut(i: number, j: number, open: boolean) {
     const t = hole.uMask.value; if (!t) return; const [i0, j0, nx, nz] = this.meta!.grid, a = i - i0, b = j - j0; if (a < 0 || b < 0 || a >= nx || b >= nz) return;

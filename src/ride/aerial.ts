@@ -2,6 +2,7 @@
 // The aerial photo close up. The whole city is one picture at 2.5 m a pixel (model.ts); where the
 // camera is near enough to see more than that, 320 m tiles at 50 cm are laid over it. They share one
 // texture, a sheet of equal places, so however many are shown the city is still one draw.
+// A second, smaller sheet at 25 cm goes on top where the camera is nearest and the phone is up to it.
 // Tiles are made by scripts/geo/photo.py. Photo: GeoDanmark.
 
 import * as THREE from 'three';
@@ -9,18 +10,21 @@ import { dataUrl } from '../data/base';
 import { TILE_M } from './geo';
 
 /** Pixels a tile has across, and the rim it carries so that neighbours blend into it. */
-const IN = 640, RIM = 8, ONE = IN + 2 * RIM, LEVELS = 3;
+export interface Sharpness { dir: string; ext: string; inner: number; rim: number; levels: number }
+export const HALF: Sharpness = { dir: 'a', ext: 'webp', inner: 640, rim: 8, levels: 3 }, QUARTER: Sharpness = { dir: 'b', ext: 'avif', inner: 1280, rim: 16, levels: 3 };
 
 /** Shader side: aerial(p, base) is the photo at p, given the coarse picture's colour there. */
-export const AERIAL = /* glsl */`
-  uniform sampler2D uSheet, uSlots; uniform vec4 uSheetN, uGrid;
-  vec3 aerial(vec2 p, vec3 base) {
+const read = (f: string, q: string, { inner, rim }: Sharpness) => /* glsl */`
+  uniform sampler2D uSheet${q}, uSlots${q}; uniform vec4 uSheetN${q};
+  vec3 ${f}(vec2 p, vec3 base) {
     vec2 t = p / ${TILE_M.toFixed(1)}, g = floor(t) - uGrid.xy; vec2 dx = dFdx(p), dy = dFdy(p);
     if (any(lessThan(g, vec2(0.0))) || any(greaterThanEqual(g, uGrid.zw))) return base;
-    vec4 s = texelFetch(uSlots, ivec2(g), 0); if (s.g < 0.004) return base;
-    float n = floor(s.r * 255.0 + 0.5), k = ${(IN / TILE_M).toFixed(1)} * uSheetN.y; vec2 at = vec2(mod(n, uSheetN.x), floor(n / uSheetN.x));
-    return mix(base, textureGrad(uSheet, (at * ${ONE.toFixed(1)} + ${RIM.toFixed(1)} + fract(t) * ${IN.toFixed(1)}) * uSheetN.y, dx * k, dy * k).rgb, s.g);
+    vec4 s = texelFetch(uSlots${q}, ivec2(g), 0); if (s.g < 0.004) return base;
+    float n = floor(s.r * 255.0 + 0.5), k = ${(inner / TILE_M).toFixed(1)} * uSheetN${q}.y; vec2 at = vec2(mod(n, uSheetN${q}.x), floor(n / uSheetN${q}.x));
+    return mix(base, textureGrad(uSheet${q}, (at * ${(inner + 2 * rim).toFixed(1)} + ${rim.toFixed(1)} + fract(t) * ${inner.toFixed(1)}) * uSheetN${q}.y, dx * k, dy * k).rgb, s.g);
   }`;
+export const AERIAL = `uniform vec4 uGrid; ${read('aerialHalf', '', HALF)} ${read('aerialQuarter', 'B', QUARTER)}
+  vec3 aerial(vec2 p, vec3 base) { return aerialQuarter(p, aerialHalf(p, base)); }`;
 
 interface Slot { key: string; i: number; j: number; at: number; state: 'loading' | 'in' | 'none'; seen: number; fade: number }
 
@@ -37,26 +41,27 @@ export function wantTiles(eye: { x: number; y: number; z: number }, look: { x: n
 }
 
 export class Aerial {
-  readonly uniforms: { uSheet: { value: THREE.Texture }; uSlots: { value: THREE.DataTexture | null }; uSheetN: { value: THREE.Vector4 } };
+  /** By the names the shader knows them by. */
+  readonly uniforms: Record<string, { value: unknown }>; private slotsU: { value: THREE.DataTexture | null } = { value: null }; private readonly k: Sharpness; private readonly one: number;
   private readonly side: number; private readonly sheet: THREE.DataTexture; private readonly slots = new Map<string, Slot>(); private readonly free: number[]; private grid = [0, 0, 0, 0]; private have = new Set<string>();
   private readonly r: THREE.WebGLRenderer; private readonly changed: () => void; private busy = 0; private made = false; private gone = false; private want: [number, number][] = [];
   /** Bytes are only asked for once the first picture stands. */
   open = false;
 
-  constructor(r: THREE.WebGLRenderer, small: boolean, changed: () => void) {
-    this.r = r; this.changed = changed; this.side = small ? 4 : 6; const px = this.side * ONE, t = new THREE.DataTexture(null, px, px, THREE.RGBAFormat);
+  constructor(r: THREE.WebGLRenderer, k: Sharpness, side: number, changed: () => void) {
+    this.r = r; this.k = k; this.one = k.inner + 2 * k.rim; this.changed = changed; this.side = side; const px = Math.max(1, this.side * this.one), t = new THREE.DataTexture(null, px, px, THREE.RGBAFormat);
     t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.generateMipmaps = false; t.flipY = false;
-    t.mipmaps = Array.from({ length: LEVELS }, (_, l) => ({ data: null as unknown as Uint8Array<ArrayBuffer>, width: px >> l, height: px >> l })); t.source.dataReady = false; this.sheet = t;
-    this.free = Array.from({ length: this.side ** 2 }, (_, k) => k); this.uniforms = { uSheet: { value: t }, uSlots: { value: null }, uSheetN: { value: new THREE.Vector4(this.side, 1 / px, 0, 0) } };
+    t.mipmaps = Array.from({ length: k.levels }, (_, l) => ({ data: null as unknown as Uint8Array<ArrayBuffer>, width: Math.max(1, px >> l), height: Math.max(1, px >> l) })); t.source.dataReady = false; this.sheet = t;
+    this.free = Array.from({ length: this.side ** 2 }, (_, k) => k); const q = k === QUARTER ? 'B' : ''; this.uniforms = { [`uSheet${q}`]: { value: t }, [`uSlots${q}`]: this.slotsU, [`uSheetN${q}`]: { value: new THREE.Vector4(this.side, 1 / px, 0, 0) } };
   }
 
   /** Where there are tiles, and the grid the shader looks them up in. */
   setGrid(grid: [number, number, number, number], tiles: [number, number][]) {
-    this.grid = grid; this.have = new Set(tiles.map(([i, j]) => `${i}_${j}`)); const t = new THREE.DataTexture(new Uint8Array(grid[2] * grid[3] * 4), grid[2], grid[3], THREE.RGBAFormat); t.needsUpdate = true; this.uniforms.uSlots.value = t;
+    this.grid = grid; this.have = new Set(tiles.map(([i, j]) => `${i}_${j}`)); const t = new THREE.DataTexture(new Uint8Array(grid[2] * grid[3] * 4), grid[2], grid[3], THREE.RGBAFormat); t.needsUpdate = true; this.slotsU.value = t;
   }
 
   look(eye: { x: number; y: number; z: number }, to: { x: number; z: number }, perPx: number, coarse?: number) {
-    if (!this.open || !this.uniforms.uSlots.value) return; this.want = wantTiles(eye, to, perPx, (i, j) => this.have.has(`${i}_${j}`), this.side ** 2 - 2, coarse); const now = performance.now();
+    if (!this.open || !this.side || !this.slotsU.value) return; this.want = wantTiles(eye, to, perPx, (i, j) => this.have.has(`${i}_${j}`), this.side ** 2 - 2, coarse); const now = performance.now();
     for (const [i, j] of this.want) { const s = this.slots.get(`${i}_${j}`); if (s) s.seen = now; }
     this.feed();
   }
@@ -76,12 +81,12 @@ export class Aerial {
   }
 
   private async load(s: Slot) {
-    const q = await fetch(dataUrl(`app/a/${s.key}.webp`)); if (!q.ok) throw new Error(`HTTP ${q.status}`); const b = await q.blob(), o: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
-    const list = await Promise.all(Array.from({ length: LEVELS }, (_, l) => createImageBitmap(b, l ? { ...o, resizeWidth: ONE >> l, resizeHeight: ONE >> l, resizeQuality: 'medium' } : o)));
+    const q = await fetch(dataUrl(`app/${this.k.dir}/${s.key}.${this.k.ext}`)); if (!q.ok) throw new Error(`HTTP ${q.status}`); const b = await q.blob(), o: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+    const list = await Promise.all(Array.from({ length: this.k.levels }, (_, l) => createImageBitmap(b, l ? { ...o, resizeWidth: this.one >> l, resizeHeight: this.one >> l, resizeQuality: 'medium' } : o)));
     if (this.gone || this.slots.get(s.key) !== s) { for (const x of list) x.close(); return; }
     if (!this.made) { this.sheet.needsUpdate = true; this.r.initTexture(this.sheet); this.made = true; }
     const x = s.at % this.side, y = Math.floor(s.at / this.side);
-    list.forEach((im, l) => { const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.premultiplyAlpha = false; this.r.copyTextureToTexture(t, this.sheet, null, new THREE.Vector2((x * ONE) >> l, (y * ONE) >> l), 0, l); im.close(); t.dispose(); });
+    list.forEach((im, l) => { const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.premultiplyAlpha = false; this.r.copyTextureToTexture(t, this.sheet, null, new THREE.Vector2((x * this.one) >> l, (y * this.one) >> l), 0, l); im.close(); t.dispose(); });
     s.state = 'in'; s.fade = 0.01; this.changed();
   }
 
@@ -89,6 +94,6 @@ export class Aerial {
   step(dt: number): boolean {
     let on = false; for (const s of this.slots.values()) if (s.state === 'in' && s.fade < 1) { s.fade = Math.min(1, s.fade + dt * 3.5); this.mark(s, s.fade); on = true; } if (on) this.changed(); return on;
   }
-  private mark(s: Slot, a: number) { const t = this.uniforms.uSlots.value!, k = ((s.j - this.grid[1]) * this.grid[2] + s.i - this.grid[0]) * 4, d = t.image.data as Uint8Array; d[k] = s.at; d[k + 1] = Math.round(a * 255); t.needsUpdate = true; }
-  dispose() { this.gone = true; this.sheet.dispose(); this.uniforms.uSlots.value?.dispose(); }
+  private mark(s: Slot, a: number) { const t = this.slotsU.value!, k = ((s.j - this.grid[1]) * this.grid[2] + s.i - this.grid[0]) * 4, d = t.image.data as Uint8Array; d[k] = s.at; d[k + 1] = Math.round(a * 255); t.needsUpdate = true; }
+  dispose() { this.gone = true; this.sheet.dispose(); this.slotsU.value?.dispose(); }
 }
