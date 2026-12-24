@@ -180,3 +180,23 @@ Single street pieces scatter widely around the average in the simulation (standa
 0.8 of the roof wind along the street): the formula is right for a kind of street, not for a corner.
 It is still not checked against an anemometer in a Copenhagen street. The simulation is in
 `scripts/wind/`, with two traps written down in `lbm.py`.
+
+## D9. During a ride the app asks, it does not reroute (2026-12-24)
+
+**Problem.** The ways were compared before the ride only. When the forecast changed during a ride, the
+app planned again from the original start, not from the rider, and could swap the line without a word.
+
+**Decision.** The way being ridden belongs to the rider: a new forecast changes the wind on it, never
+its streets. Every minute, and whenever the forecast changes, the rest of the way is set against the
+best way from 80 m (or 15 s) ahead, under the same wind (`src/app/scout.ts`). If changing over saves a
+minute or more, a card asks: switch or stay. No answer means stay. Savings the rider has already turned
+down, by choosing another way at the start or by staying, are not brought up again unless they grow by
+a minute. Leaving the way still plans a new one from the rider's place at once.
+
+**How often it asks.** Seldom, and that is right. On 63 trips of 3 to 14 km, a quarter of the way in,
+starting on the best way at 8 m/s: never while the wind held or turned 30°, on 2 when it turned 60°,
+on 3 when it turned 90°; on 5 at 12 m/s turning 45°. The forecast is hourly and for the whole city, so
+the app cannot see a gust or a wind shift that is not in it.
+
+**Checked by** `scout.test.ts` on the real streets, and `scripts/ride/follow.mjs`, which rides with a
+moving GPS while the forecast turns: yes, no, no answer, and a wrong turn.

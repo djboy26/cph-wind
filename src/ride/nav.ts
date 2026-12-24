@@ -103,6 +103,23 @@ export function meanHeadwind(t: Pick<Track, 's' | 'head'>, from: number, to: num
   return len > 0 ? sum / len : 0;
 }
 
+/** Seconds ridden at each point of a track, for a rider whose speed follows the wind on it. */
+export function clockOn(t: Pick<Track, 's' | 'head'>, speed: (headwindMs: number) => number): Float32Array {
+  const o = new Float32Array(t.s.length); for (let i = 1; i < o.length; i++) o[i] = o[i - 1] + (t.s[i] - t.s[i - 1]) / speed(t.head[i - 1]); return o;
+}
+
+/** The share of a ride's time that is behind the rider at distance d, 0 to 1. */
+export function shareDone(t: Pick<Track, 'pts' | 's' | 'lengthM'>, clock: Float32Array, d: number): number {
+  const i = pointAt(t, d).index, j = Math.min(i + 1, clock.length - 1), L = t.s[j] - t.s[i], f = L > 0 ? Math.max(0, Math.min(1, (d - t.s[i]) / L)) : 0;
+  return (clock[i] + (clock[j] - clock[i]) * f) / Math.max(1e-6, clock[clock.length - 1]);
+}
+
+/** The turn a rider makes at distance d, when there is one within 30 m; else straight on, with the street after it. */
+export function turnAt(t: Track, d: number): { kind: TurnKind; street: string } {
+  const m = t.maneuvers.filter((q) => q.kind !== 'arrive' && q.atM > 0 && Math.abs(q.atM - d) < 30).sort((a, b) => Math.abs(a.atM - d) - Math.abs(b.atM - d))[0];
+  return m ? { kind: m.kind, street: m.street } : { kind: 'straight', street: streetAfter(t, d + 2, d + 120) };
+}
+
 const WINDOW_M = 14; // turns are judged on 14 m either side, so kerb jogs and mapping noise do not count
 const MERGE_M = 18; // two bends closer than this are one manoeuvre
 

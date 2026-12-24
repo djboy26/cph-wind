@@ -238,6 +238,11 @@ export class AppEngine extends RideEngine {
     this.altU.forEach((u, k) => { u.a.value = k === chosen ? 0 : 0.5; u.shown.value = 1; });
     const t = list[chosen] ?? null; if (t !== this.track) { this.setRoute(t); this.latticeAt.pitch = 0; }
   }
+  /** Another line under the same rider: `at` finds their place on it, and they keep their speed. */
+  changeLine(list: Track[], chosen: number, at: (t: Track, x: number, z: number) => number) {
+    const old = this.track, t = list[chosen]; if (!old || !t || t === old) { this.setRoutes(list, chosen); return; }
+    const p = pointAt(old, this.dist), d = at(t, p.x, p.z), v = this.speed; this.setRoutes(list, chosen); this.seek(d); this.speed = v; if (this.live) this.live = { d, v: this.live.v };
+  }
   private altU: { a: { value: number }; shown: { value: number } }[] = [];
   /** Painted like the strips on the cards: one scale from blue through white to crimson. */
   protected override drawRoute(t: Track) { super.drawRoute(t); this.routeColours(this.tint(t, Math.max(2, Math.ceil(t.lengthM / 3) + 1), 3)); this.routeGroup.traverse((q) => q.layers.set(OVER)); }

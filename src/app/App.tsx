@@ -12,13 +12,16 @@ import { AppEngine } from '../ride/appEngine';
 import { lightAt } from '../ride/atmosphere';
 import type { RideState } from '../ride/engine';
 import { toLonLat, toXZ } from '../ride/geo';
-import { buildTrack, nextManeuver, smoothTrack, type Track } from '../ride/nav';
+import { buildTrack, clockOn, nextManeuver, shareDone, smoothTrack, turnAt, type Track } from '../ride/nav';
+import { effectiveSpeed } from '../cyclist/speed';
+import { routeMetrics } from '../routing/windRoute';
 import { clock, compass, firstLang, metres, NAME, num, skyWord, spell, WORDS, type Lang } from './i18n';
 import { Around, Big, Dial, Felt, Field, Hours, I, Logo, Strip, Turn } from './parts';
 import { host as shell } from '../host';
 import { covered, isSpot, isTrips, keep, readHash, recall, remember, short, TRY, writeHash, type Spot, type Trip } from './places';
 import type { PlanIn, PlanOut } from './planWorker';
-import { useFollow } from './useFollow';
+import { putOn, useFollow } from './useFollow';
+import { useScout } from './useScout';
 import type { HourTime, Way } from './ways';
 import { felt, windWord } from './wind';
 import './app.css';
@@ -27,6 +30,9 @@ import './app.css';
 const EXAMPLE: Wind = { speedMs: 6, directionDeg: 225, gustMs: 10 };
 const isLang = (v: unknown) => v === 'da' || v === 'en';
 const phoneNow = () => matchMedia('(max-width: 760px)').matches;
+
+/** A way as a line to ride, under one wind. */
+const lineOf = (r: Way, wind: Wind) => { const names = new Map(r.path.edges.map((e, i) => [String(e.wayId), r.streets[i]])); return smoothTrack(buildTrack(r, wind, (id) => names.get(id) ?? '')); };
 
 export default function App() {
   const host = useRef<HTMLDivElement>(null), engine = useRef<AppEngine | null>(null), pinA = useRef<HTMLDivElement>(null), pinB = useRef<HTMLDivElement>(null), pinC = useRef<HTMLDivElement>(null), panel = useRef<HTMLElement>(null), sheet = useRef<HTMLElement>(null);
@@ -66,18 +72,21 @@ export default function App() {
   const worker = useRef<Worker | null>(null), asked = useRef(0), [streets, setStreets] = useState<'loading' | 'ready' | 'failed'>('loading'), [round, setRound] = useState(0);
   const [found, setFound] = useState<{ id: number; ways: Way[]; wind: Wind; key: string } | null>(null), [hours, setHours] = useState<{ key: string; h: HourTime[] } | null>(null), [picked, setPicked] = useState<string | null>(null);
   const tripKey = start && end ? `${start.lat},${start.lon},${end.lat},${end.lon},${bike}` : '';
+  /** The way somebody is riding for real. It stays theirs: a new forecast changes its wind, never its streets. */
+  const [taken, setTaken] = useState<{ key: string; way: Way; known: number | null } | null>(null), live = riding === 'live', params = useMemo(() => paramsFor(bike), [bike]), settled = live && (taken?.key === tripKey || found?.key === tripKey);
   useEffect(() => { const q = new Worker(new URL('./planWorker.ts', import.meta.url), { type: 'module' }); worker.current = q; return () => { q.terminate(); worker.current = null; }; }, [round]);
   useEffect(() => {
     const q = worker.current; if (!q) return; const id = ++asked.current; let live = true;
     q.onmessage = (e: MessageEvent<PlanOut>) => { const m = e.data; if (m.type === 'ready' || m.type === 'failed') setStreets(m.type); if (!live) return; if (m.type === 'ways' && m.id === id && wind) setFound({ id, ways: m.ways, wind, key: tripKey }); if (m.type === 'hours' && m.id === id) setHours({ key: tripKey, h: m.hours }); };
-    if (!start || !end || !wind || riding === 'preview') return () => { live = false; };
-    const t = setTimeout(() => q.postMessage({ type: 'plan', id, start, end, wind, hours: steps.map((s) => s.wind), params: paramsFor(bike) } satisfies PlanIn), 60); return () => { live = false; clearTimeout(t); };
-  }, [start, end, wind, bike, steps, tripKey, round, riding]);
+    if (!start || !end || !wind || riding === 'preview' || settled) return () => { live = false; };
+    const t = setTimeout(() => q.postMessage({ type: 'plan', id, start, end, wind, hours: steps.map((s) => s.wind), params } satisfies PlanIn), 60); return () => { live = false; clearTimeout(t); };
+  }, [start, end, wind, params, steps, tripKey, round, riding, settled]);
   const here = found && found.key === tripKey ? found : null, ways = useMemo(() => here?.ways ?? [], [here]);
-  const tracks = useMemo(() => ways.map((r) => { const names = new Map(r.path.edges.map((e, i) => [String(e.wayId), r.streets[i]])); return smoothTrack(buildTrack(r, here!.wind, (id) => names.get(id) ?? '')); }), [ways, here]);
-  const on = Math.max(0, ways.findIndex((r) => r.via === picked)), way = ways[on] as Way | undefined, track = (tracks[on] ?? null) as Track | null, shortest = ways.find((r) => r.shortest);
+  const tracks = useMemo(() => ways.map((r) => lineOf(r, here!.wind)), [ways, here]), on = Math.max(0, ways.findIndex((r) => r.via === picked)), shortest = ways.find((r) => r.shortest);
+  const mine = live ? (taken && (taken.key === tripKey || !here) ? taken.way : ways[on]) as Way | undefined : undefined, ridden = useMemo(() => (mine && wind ? { ...mine, metrics: routeMetrics(mine.path, wind, params) } : mine), [mine, wind, params]), line = useMemo(() => (mine && wind ? lineOf(mine, wind) : null), [mine, wind]);
+  const way = live ? ridden : (ways[on] as Way | undefined), track = live ? line : ((tracks[on] ?? null) as Track | null), pace0 = useMemo(() => (track ? clockOn(track, (h) => effectiveSpeed(h, params)) : null), [track, params]);
   const framed = useRef('');
-  useEffect(() => { const e = engine.current; if (!e || riding === 'preview') return; e.setRoutes(tracks, on); if (tracks.length && framed.current !== tripKey && !riding) { e.frameRoute(framed.current === '' && ready < 1); framed.current = tripKey; } if (!tracks.length && !tripKey) framed.current = ''; }, [tracks, on, tripKey, riding, still]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const e = engine.current; if (!e || riding) return; e.setRoutes(tracks, on); if (tracks.length && framed.current !== tripKey) { e.frameRoute(framed.current === '' && ready < 1); framed.current = tripKey; } if (!tracks.length && !tripKey) framed.current = ''; }, [tracks, on, tripKey, riding, still]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (here?.ways.length && start && end) { const t = remember(recall<Trip[]>('trips', isTrips, []), { start, end }); keep('trips', t); history.replaceState(null, '', writeHash({ start, end })); } }, [here, start, end]);
   useEffect(() => { if (!start && !end && location.hash) history.replaceState(null, '', location.pathname); }, [start, end]);
   const trips = useMemo(() => (start && end ? [] : recall<Trip[]>('trips', isTrips, [])), [start, end]);
@@ -98,8 +107,11 @@ export default function App() {
   }, [phone, riding, still, tracks]);
 
   // ---- riding
-  const follow = useFollow({ on: riding === 'live', track, engine, onLost: (s) => setStart({ ...s, label: w.here }), onDenied: () => { setNote(w.gpsNo); setRiding(null); engine.current?.setMode('overview'); } });
-  const begin = useCallback((how: 'preview' | 'live') => { const e = engine.current; if (!e || !track) return; setTap(null); setPaused(false); e.paused = false; e.live = how === 'live' ? { d: 0, v: 0 } : null; e.pace = how === 'live' ? 1 : 2; setPace(2); e.arm(how === 'preview'); setRiding(how); const land = (n: number) => { if (how === 'live' || e.streetsReady >= 1 || n > 24) e.setMode('ride'); else setTimeout(() => land(n + 1), 100); }; land(0); }, [track]);
+  const follow = useFollow({ on: riding === 'live', track, engine, onLost: (s) => { setPicked(null); setStart({ ...s, label: w.here }); }, onDenied: () => { setNote(w.gpsNo); setRiding(null); engine.current?.setMode('overview'); } });
+  const { offer, stay } = useScout({ on: live && follow.state === 'on', worker, engine, path: mine?.path, lineM: track?.lengthM ?? 0, wind, params, known: taken && taken.way === mine ? taken.known : null });
+  const other = useMemo(() => (offer && wind ? lineOf(offer.way, wind) : null), [offer, wind]);
+  useEffect(() => { if (live && track) engine.current?.changeLine(other ? [track, other] : [track], 0, (t, x, z) => putOn(t, x, z, null).d); }, [live, track, other, still]);
+  const begin = useCallback((how: 'preview' | 'live') => { const e = engine.current; if (!e || !track) return; setTap(null); setPaused(false); e.paused = false; e.live = how === 'live' ? { d: 0, v: 0 } : null; e.pace = how === 'live' ? 1 : 2; setPace(2); e.arm(how === 'preview'); if (how === 'live') { setTaken({ key: tripKey, way: ways[on], known: hour > 0 ? 0 : null }); setHour(0); } setRiding(how); const land = (n: number) => { if (how === 'live' || e.streetsReady >= 1 || n > 24) e.setMode('ride'); else setTimeout(() => land(n + 1), 100); }; land(0); }, [track, tripKey, ways, on, hour]);
   const stop = useCallback(() => { const e = engine.current; setRiding(null); if (e) { e.live = null; e.arm(false); e.setMode('overview'); } }, []);
   const hold = useCallback(() => setPaused((p) => { if (engine.current) engine.current.paused = !p; return !p; }), []);
   useEffect(() => { if (engine.current && riding === 'preview') engine.current.pace = pace; }, [pace, riding]);
@@ -119,7 +131,8 @@ export default function App() {
 
   const hs = hours && hours.key === tripKey && hours.h.length === steps.length ? hours.h : null, nowT = way?.metrics.timeS, best = hs && nowT ? hs.slice(0, 14).reduce((b, h, i) => (h.timeS < hs[b].timeS - 1 ? i : b), k) : k, gain = hs && nowT ? nowT - hs[best].timeS : 0;
   const delta = way?.metrics.windDeltaS ?? 0, arrive = way && step ? new Date((leave ?? new Date()).getTime() + way.metrics.timeS * 1000) : null, next = riding && track && st ? nextManeuver(track, st.distM) : null, street = track && st ? track.street[Math.max(0, track.s.findIndex((q) => q > st.distM) - 1)] : '';
-  const leftS = way && track && st ? way.metrics.timeS * Math.max(0, 1 - st.distM / track.lengthM) : 0;
+  const leftS = way && track && pace0 && st ? way.metrics.timeS * Math.max(0, 1 - shareDone(track, pace0, st.distM)) : 0;
+  const partM = offer && track ? (offer.partM / offer.on.distanceM) * track.lengthM : 0, turn = offer && other ? turnAt(other, (offer.partM / offer.way.path.distanceM) * other.lengthM) : null;
 
   const fields = <div className="fields">
     <Field kind="from" value={start} words={w} onPick={(s) => set('from', s)} onClear={() => setStart(null)} onHere={() => locate((s) => set('from', s))} home={home} work={work} open={openField === 'from'} setOpen={(o) => setOpenField(o ? 'from' : null)} />
@@ -166,10 +179,11 @@ export default function App() {
 
 
       {riding && track && st && <>
-        <section className="panel turn" aria-live="polite">{follow.state === 'wait' ? <><I n="gps" s={34} /><div><b>{w.gpsWait}</b></div></> : follow.state === 'far' ? <><I n="pin" s={34} /><div><b>{w.farOff}</b></div></> : follow.state === 'lost' ? <><I n="swap" s={34} /><div><b>{w.offRoute}</b></div></> : st.arrived ? <><Turn kind="arrive" /><div><b>{w.there}</b><span>{end && short(end.label)}</span></div></>
+        <div className="signs"><section className="panel turn" aria-live="polite">{follow.state === 'wait' ? <><I n="gps" s={34} /><div><b>{w.gpsWait}</b></div></> : follow.state === 'far' ? <><I n="pin" s={34} /><div><b>{w.farOff}</b></div></> : follow.state === 'lost' ? <><I n="swap" s={34} /><div><b>{w.offRoute}</b></div></> : st.arrived ? <><Turn kind="arrive" /><div><b>{w.there}</b><span>{end && short(end.label)}</span></div></>
           : next && (next.inM > 320 ? <><Turn kind="straight" /><div><b>{w.straightFor(metres(next.inM, lang))}</b><span>{street || w.unnamed}</span></div></> : <><Turn kind={next.m.kind} /><div><b>{w.turn[next.m.kind]} {w.in(metres(next.inM, lang))}</b><span>{next.m.kind === 'arrive' ? end && short(end.label) : next.m.street || w.unnamed}</span></div></>)}</section>
+          {offer && turn && partM - st.distM > 0 && <section className="panel offer" role="status"><div><b>{w.saves(spell(offer.gainS))}</b><span>{w.turn[turn.kind]}{turn.street && w.onto(turn.street)} {w.in(metres(partM - st.distM, lang))}</span></div><button type="button" className="yes" onClick={() => setTaken({ key: tripKey, way: offer.way, known: null })}>{w.change}</button><button type="button" onClick={stay}>{w.stay}</button></section>}</div>
         <section className="panel dash"><Around deg={st.airDeg} ms={st.streetWindMs} from={felt(st.headwindMs, st.streetWindMs).from} />
-          <Felt head={st.headwindMs} ms={st.streetWindMs} w={w} lang={lang} /><Big v={(st.speedMs * 3.6).toFixed(0)} unit={w.kmh} label={w.speed} /><Big v={clock(new Date((leave && riding === 'preview' ? leave.getTime() + (way!.metrics.timeS - leftS) * 1000 : new Date().getTime()) + leftS * 1000), lang)} label={w.arrival} />
+          <Felt head={st.headwindMs} ms={st.streetWindMs} w={w} lang={lang} /><Big v={(st.speedMs * 3.6).toFixed(0)} unit={w.kmh} label={w.speed} /><Big v={clock(new Date((riding === 'preview' ? (leave ?? new Date()).getTime() + way!.metrics.timeS * 1000 : new Date().getTime() + leftS * 1000)), lang)} label={w.arrival} />
           <div className="ctl">{riding === 'preview' && <><button type="button" onClick={hold} aria-label={paused ? w.resume : w.pause}><I n={paused ? 'play' : 'pause'} /></button><button type="button" onClick={() => setPace(pace === 1 ? 2 : pace === 2 ? 4 : pace === 4 ? 8 : 1)} aria-label={w.faster}>{pace}×</button></>}<button type="button" onClick={stop}>{w.end}</button></div><div className="prog"><Strip track={track} at={st.distM} />{riding === 'preview' && <input type="range" min={0} max={Math.round(track.lengthM)} value={Math.round(st.distM)} onChange={(e) => engine.current?.seek(+e.target.value)} aria-label={w.left} aria-valuetext={metres(track.lengthM - st.distM, lang)} />}</div></section>
       </>}
 
