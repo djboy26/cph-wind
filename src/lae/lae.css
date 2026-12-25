@@ -1,0 +1,61 @@
+/* One white column and one time strip, docked to the edges of the city. Colour belongs to the pavements: blue is cold, wine red
+   is warm, and nothing else on the screen uses either. The one drawing is the skyline each spot really has. */
+@font-face { font-family: Schibsted; src: url(../app/fonts/schibsted.woff2) format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: Familjen; src: url(../app/fonts/familjen.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
+
+html, body, #root { height: 100%; margin: 0; overflow: hidden; background: #d9dee2; }
+.lae { --ink: #14212c; --dim: #56636f; --line: #d3d9de; --soft: #f0f3f5; --paper: #fff; --wine: #9c1444; --sky: #dbe6ee; --wall: #33434f; --sun: #f6dc3c; --pad: 26px; --col: 384px;
+  position: fixed; inset: 0; color: var(--ink); font: 450 15px/1.4 Schibsted, system-ui, sans-serif; letter-spacing: -.004em; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.lae *, .lae *::before { box-sizing: border-box; } .lae [hidden] { display: none !important; }
+.lae h1, .lae h2, .lae p, .lae ul, .lae ol { margin: 0; padding: 0; } .lae ol, .lae ul { list-style: none; }
+.lae button { font: inherit; color: inherit; letter-spacing: inherit; background: none; border: 0; padding: 0; border-radius: 0; cursor: pointer; text-align: left; }
+.lae :focus-visible { outline: 2.5px solid var(--ink); outline-offset: 2px; }
+
+.city { position: absolute; inset: 0; transition: opacity .8s ease; } .city canvas { outline: none; }
+.wait { position: absolute; inset: 0 0 0 var(--col); display: grid; place-content: center; gap: 12px; color: var(--dim); text-align: center; padding: 0 30px; } .wait div { width: 180px; height: 2px; background: #c3cbd1; justify-self: center; } .wait i { display: block; height: 100%; background: var(--ink); transform-origin: 0 0; transition: transform .4s; }
+.phone .wait { inset: 0 0 50% 0; }
+
+/* ---- places on the map */
+.pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pin { will-change: transform; padding-bottom: 20px; } .pin::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 2px; height: 20px; margin-left: -1px; background: var(--ink); }
+.pin button { display: grid; place-items: center; width: 32px; height: 32px; background: var(--paper); font-weight: 680; font-size: 16px; pointer-events: auto; border: 2px solid var(--ink); } .pin.on { z-index: 2; } .pin.on button { background: var(--ink); color: #fff; }
+.pin.me b { display: block; background: var(--ink); color: #fff; font-size: 13px; font-weight: 600; padding: 3px 8px 4px; } .pin.me::before { content: ''; position: absolute; z-index: 1; left: 50%; bottom: -6px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #fff; border: 3px solid var(--ink); }
+
+/* ---- the column */
+/* The paper and the part that scrolls are two boxes: one box that is both made Chromium leave the city out of the picture. */
+.panel { position: absolute; left: 0; top: 0; bottom: 0; width: var(--col); background: var(--paper); }
+.roll { height: 100%; padding: 20px var(--pad) 0; display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: thin; } .roll > * { flex: none; }
+.panel header { display: flex; justify-content: space-between; align-items: center; } .mark { font: 600 38px/1 Familjen, sans-serif; letter-spacing: -.05em; } .tongue { color: var(--dim); min-height: 44px; padding: 0 0 0 16px !important; } .tongue:hover { color: var(--ink); }
+.panel h2 { font-size: 31px; font-weight: 660; line-height: 1.08; letter-spacing: -.035em; margin-top: 30px; text-wrap: balance; } .lead { margin-top: 12px !important; color: var(--dim); }
+.near { margin-top: 24px; height: 56px; width: 100%; background: var(--ink) !important; color: #fff !important; font-size: 18px !important; font-weight: 620 !important; text-align: center !important; } .near:hover { background: #24384a !important; } .near:disabled { opacity: .55; cursor: default; } .near.small { height: 44px; font-size: 15px !important; margin-top: 14px; }
+.or { margin-top: 10px !important; color: var(--dim); text-align: center; }
+.say, .banner { margin-top: 18px !important; background: var(--soft); padding: 12px 14px; } .say button, .banner button, .link { font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; min-height: 32px; } .banner p { font-weight: 600; }
+.sum { margin-top: 18px; } .sum h2 { font-size: 15px; font-weight: 640; letter-spacing: -.01em; line-height: 1.35; margin: 0; } .sum p { color: var(--dim); } .sum .flat { color: var(--ink); margin-top: 6px; }
+
+.picks { margin: 12px calc(var(--pad) * -1) 0 !important; border-bottom: 1px solid var(--line); } .picks li { position: relative; border-top: 1px solid var(--line); } .picks li > button { width: 100%; padding: 12px var(--pad) 12px; display: grid; grid-template-columns: 30px 1fr auto; column-gap: 0; align-items: start; } .picks li > button:hover { background: var(--soft); } .picks li > button:focus-visible { outline-offset: -3px; }
+.no { font-size: 19px; font-weight: 680; line-height: 24px; } .picks li:not(.on) .no { color: var(--dim); } .place b { display: block; font-size: 17px; font-weight: 640; letter-spacing: -.02em; line-height: 24px; overflow-wrap: anywhere; } .place span, .feel span { display: block; color: var(--dim); font-size: 14px; line-height: 1.3; }
+.feel { text-align: right; padding-left: 14px; } .feel b { display: block; font-size: 24px; font-weight: 640; line-height: 24px; letter-spacing: -.03em; }
+.facts { grid-column: 2 / 4; display: flex; justify-content: space-between; gap: 14px; margin-top: 7px; font-weight: 540; } .facts span + span { white-space: nowrap; font-weight: 450; }
+.horizon { grid-column: 2 / 4; display: block; width: 100%; height: auto; margin-top: 8px; } .horizon .sky { fill: var(--sky); } .horizon .wall { fill: var(--wall); } .horizon path.behind { fill: none; stroke: #fff; stroke-width: 1.4; stroke-dasharray: 1.5 4; stroke-linecap: round; opacity: .75; } .horizon path.clear { fill: none; stroke: var(--sun); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; } .horizon .sun { fill: none; stroke: #fff; stroke-width: 1.8; } .horizon .sun.on { fill: var(--sun); stroke: var(--ink); stroke-width: 1.6; } .horizon text { font-size: 11.5px; fill: var(--dim); }
+
+.panel footer { margin-top: auto; padding: 20px 0 18px; color: var(--dim); display: grid; gap: 6px; justify-items: start; } .panel footer p:first-child { color: var(--ink); } .link { color: var(--ink) !important; } details { width: 100%; } summary { cursor: pointer; min-height: 32px; line-height: 32px; color: var(--ink); font-weight: 600; } details li { padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+
+/* ---- the time strip */
+.when { position: absolute; left: var(--col); right: 0; bottom: 0; height: 88px; background: var(--paper); border-left: 1px solid var(--line); display: grid; grid-template-columns: 104px minmax(160px, 1fr) 210px; gap: 26px; align-items: center; padding: 0 26px; }
+.hour b { display: block; font-size: 30px; font-weight: 660; letter-spacing: -.04em; line-height: 1.1; } .hour span { color: var(--dim); }
+.ends { display: flex; justify-content: space-between; gap: 12px; color: var(--dim); font-size: 13.5px; } .ends span:nth-child(2) { color: var(--ink); text-align: center; }
+.when input { display: block; width: 100%; height: 34px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: none; }
+.when input::-webkit-slider-runnable-track { height: 2px; background: var(--ink); } .when input::-moz-range-track { height: 2px; background: var(--ink); }
+.when input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 30px; margin-top: -14px; background: var(--ink); border: 0; border-radius: 0; box-shadow: 0 0 0 3px var(--paper); } .when input::-moz-range-thumb { width: 14px; height: 30px; background: var(--ink); border: 0; border-radius: 0; box-shadow: 0 0 0 3px var(--paper); } .when input:disabled { opacity: .4; }
+.scale i { display: block; height: 10px; } .scale div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 5px; font-size: 13.5px; font-weight: 600; } .scale em { font-style: normal; font-weight: 450; color: var(--dim); font-size: 12px; line-height: 1.2; text-align: center; }
+.credit { position: absolute; right: 0; bottom: 88px; margin: 0 !important; padding: 2px 8px 3px !important; font-size: 11px; color: #2b3842; background: rgb(255 255 255 / .74); }
+
+.phone header .near.small { width: auto; margin: 0; padding: 0 28px !important; }
+
+/* ---- phone: the strip and the column share one sheet */
+.phone { --pad: 18px; } .phone .panel { width: auto; right: 0; top: auto; height: 54%; } .phone .roll { padding: 0 var(--pad) env(safe-area-inset-bottom); }
+.phone .when { position: sticky; top: 0; z-index: 3; height: auto; margin: 0 calc(var(--pad) * -1); padding: 10px var(--pad) 10px; border: 0; border-bottom: 1px solid var(--line); grid-template-columns: 74px 1fr; gap: 0 14px; } .phone .hour b { font-size: 25px; } .phone .scale { grid-column: 1 / 3; margin-top: 6px; } .phone .scale i { height: 7px; } .phone .ends span:nth-child(1), .phone .ends span:nth-child(3) { display: none; } .phone .ends { justify-content: start; } .phone .ends span:nth-child(2) { text-align: left; font-size: 13px; line-height: 1.2; } .phone .when input { height: 40px; }
+.phone .panel header { margin-top: 8px; } .phone .mark { font-size: 30px; } .phone .panel h2 { margin-top: 8px; font-size: 25px; } .phone .sum h2 { font-size: 15px; margin-top: 0; } .phone .near { margin-top: 14px; } .phone .lead { margin-top: 8px !important; } .phone .credit { bottom: 54%; left: 0; font-size: 9.5px; text-align: center; }
+
+@media (max-width: 1080px) and (min-width: 761px) { .when { grid-template-columns: 84px 1fr 150px; gap: 16px; padding: 0 16px; } }
+@media (prefers-reduced-motion: reduce) { .lae * { transition: none !important; } }

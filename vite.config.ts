@@ -6,9 +6,9 @@ const native = !!process.env.VITE_NATIVE
 
 export default defineConfig({
   plugins: [react()],
-  // Three pages: the app (index.html), the flat map (map.html) and the film's stage (ride.html, scripts/ride/film.mjs).
+  // Four pages: the app (index.html), the flat map (map.html), the film's stage (ride.html, scripts/ride/film.mjs) and Læ (lae.html).
   // The phone apps carry only the first, and bring their own data (scripts/native.mjs).
-  build: { copyPublicDir: !native, rollupOptions: { input: native ? { main: 'index.html' } : { main: 'index.html', map: 'map.html', ride: 'ride.html' } } },
+  build: { copyPublicDir: !native, rollupOptions: { input: native ? { main: 'index.html' } : { main: 'index.html', map: 'map.html', ride: 'ride.html', lae: 'lae.html' } } },
   worker: { format: 'es' },
   server: {
     // Local-dev stand-in for the production /api/wind serverless function: forward

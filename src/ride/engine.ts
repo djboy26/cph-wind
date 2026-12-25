@@ -88,7 +88,9 @@ export class RideEngine {
   protected readonly mask = { value: null as THREE.DataTexture | null };
   protected readonly maskRect = { value: new THREE.Vector4() };
   protected readonly boxes = new Map<string, THREE.InstancedMesh>();
-  protected season: Season = seasonOf(new Date().getMonth(), new Date().getDate()); protected kit: TreeKit = growTree(this.season);
+  /** The season whose trees are drawn; null is today's. Set it before an engine is made (Læ's example day in May). */
+  static season: Season | null = null;
+  protected season: Season = RideEngine.season ?? seasonOf(new Date().getMonth(), new Date().getDate()); protected kit: TreeKit = growTree(this.season);
   protected readonly treeMats = { wood: treeMaterial(null), spray: treeMaterial(this.kit.sprayMap), far: treeMaterial(this.kit.farMap, true) };
   protected readonly trees: { wood: THREE.InstancedMesh; spray: THREE.InstancedMesh; far: THREE.InstancedMesh; x: number; z: number }[] = [];
   protected tilesTotal = 1; protected tilesDone = 0;

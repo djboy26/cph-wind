@@ -1,6 +1,6 @@
 {
   "$comment": "Which build of the map data this code runs on. Written by npm run data:publish (or data:lock); read by npm run data:pull. Do not edit by hand.",
-  "version": "8b81463c7a99",
+  "version": "5a83e84e84f5",
   "origin": null,
   "publishedAt": null,
   "files": {
@@ -3767,6 +3767,14 @@
     "public/data/cph-roads.json": {
       "bytes": 11579658,
       "sha256": "1935a6984ea47555c885fad32da17c88752d94f3369bee5217517f97d1c08ad6"
+    },
+    "public/data/lae/spots-leaf.bin.gz": {
+      "bytes": 1752538,
+      "sha256": "fc804ae05673698d3c3dd42a9040c2f31c46a0c2020b3afd138271cb8d1c167a"
+    },
+    "public/data/lae/spots.bin.gz": {
+      "bytes": 1837673,
+      "sha256": "111f08dbee21bcccf1926ff3d9b33a49289462e8f76f60a21c3d4ed846afd940"
     },
     "public/data/ride/city.bin.gz": {
       "bytes": 1993130,
