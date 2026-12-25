@@ -54,7 +54,13 @@ a test in real streets. If sheltered spots are not clearly calmer there, Læ is 
 ## Left out on purpose
 
 Squares, parks and the harbour front (the street formula does not cover them), cafés, searching for an address, directions, saving
-places, routes, its own Vercel project.
+places, routes.
+
+## Its own address
+
+`npm run build:lae` builds Læ alone, opened at the root of the address, without Medvind's pages. It is for a second Vercel project with
+that as its build command. Do not link that project to the repository: Vercel would then put `main`, which is Medvind, on Læ's address
+at every push. Publish by asking for a deployment of this branch.
 
 ## Checking it
 

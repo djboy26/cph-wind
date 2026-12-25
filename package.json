@@ -8,6 +8,8 @@
     "dev": "vite",
     "prebuild": "node scripts/data-pull.mjs",
     "build": "tsc -b && vite build",
+    "prebuild:lae": "node scripts/data-pull.mjs",
+    "build:lae": "tsc -b && vite build --mode lae",
     "preview": "vite preview",
     "pretest": "node scripts/data-pull.mjs --check",
     "test": "vitest run",

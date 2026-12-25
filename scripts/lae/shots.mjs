@@ -3,8 +3,9 @@
 // the screen as a person would, and fails when something throws or a promise of the page is not kept.
 //
 //   npm run build && node scripts/lae/shots.mjs [scene …]     -> docs/renders/lae/*.png and report.md
+//   LAE_URL=https://… node scripts/lae/shots.mjs <scene …>    the same walk on a copy that is online
 import { chromium } from "playwright";
-import { mkdir, writeFile } from "node:fs/promises";
+import { access, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serveDist } from "../shots/serve.mjs";
@@ -20,6 +21,8 @@ const SCENES = {
   "phone-denied": { view: PHONE, day: may, deny: true, near: 0 }, "phone-outside": { view: PHONE, day: may, gps: AMAGER, near: 0 }, "phone-night": { view: PHONE, day: night }, "desktop-no-forecast": { view: DESK, day: may, lost: true }, "desktop-example": { view: DESK, day: winter, hash: "#may" }, "desktop-to-may": { view: DESK, day: winter, gps: NORREPORT, near: 3, flip: true },
 };
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENES), server = await serveDist(join(root, "dist")), errors = [], rows = [];
+/** `npm run build:lae` puts the page at the root, the whole build at lae.html. */
+const page0 = process.env.LAE_URL ?? `http://127.0.0.1:${server.port}/${await access(join(root, "dist", "lae.html")).then(() => "lae.html", () => "")}`;
 /** One browser a lane: a browser draws all its pages on one thread, and that is where the time goes. */
 const launch = () => chromium.launch({ ...(process.env.PW_EXECUTABLE_PATH ? { executablePath: process.env.PW_EXECUTABLE_PATH } : {}), args: process.platform === "win32" ? [] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 
@@ -33,7 +36,7 @@ async function run(name, browser) {
   const s = SCENES[name], t0 = Date.now(), ctx = await browser.newContext({ locale: "en-GB", deviceScaleFactor: 1, ...s.view, timezoneId: "Europe/Copenhagen", geolocation: s.gps, permissions: s.deny ? [] : ["geolocation"] }), page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`)); page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(`${name}: ${m.text().slice(0, 300)}`); });
   await page.clock.setFixedTime(new Date(s.day.at)); await page.route("**/api/wind**", (r) => (s.lost ? r.fulfill({ status: 503, body: "away" }) : r.fulfill({ json: metFixture(s.day) })));
-  await page.goto(`http://127.0.0.1:${server.port}/lae.html${s.hash ?? ""}`);
+  await page.goto(`${page0}${s.hash ?? ""}`);
   await page.waitForFunction(() => window.__ride?.probe().tiles >= 2 && document.querySelector(".scale div span"), null, { timeout: 120000 }); const open = Date.now() - t0;
   await page.evaluate(() => { window.__ride.resting = () => true; }); // hold the drawing while the page is worked, or each of its steps waits seconds for a frame
   if (s.near !== undefined) { await press(page, ".near"); await page.waitForSelector(s.near ? ".picks li" : ".say", { timeout: 45000 }); const n = await page.locator(".picks li").count(); if (n !== s.near) errors.push(`${name}: ${n} places shown, ${s.near} expected`); }
