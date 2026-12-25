@@ -20,7 +20,8 @@ const SCENES = {
   "phone-denied": { view: PHONE, day: may, deny: true, near: 0 }, "phone-outside": { view: PHONE, day: may, gps: AMAGER, near: 0 }, "phone-night": { view: PHONE, day: night }, "desktop-no-forecast": { view: DESK, day: may, lost: true }, "desktop-example": { view: DESK, day: winter, hash: "#may" }, "desktop-to-may": { view: DESK, day: winter, gps: NORREPORT, near: 3, flip: true },
 };
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENES), server = await serveDist(join(root, "dist")), errors = [], rows = [];
-const browser = await chromium.launch({ ...(process.env.PW_EXECUTABLE_PATH ? { executablePath: process.env.PW_EXECUTABLE_PATH } : {}), args: process.platform === "win32" ? [] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+/** One browser a lane: a browser draws all its pages on one thread, and that is where the time goes. */
+const launch = () => chromium.launch({ ...(process.env.PW_EXECUTABLE_PATH ? { executablePath: process.env.PW_EXECUTABLE_PATH } : {}), args: process.platform === "win32" ? [] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 
 /** A click without Playwright's wait for two steady frames, which a software renderer never gives. */
 const press = (page, q) => page.evaluate((sel) => document.querySelector(sel).click(), q);
@@ -28,7 +29,7 @@ const press = (page, q) => page.evaluate((sel) => document.querySelector(sel).cl
 /** Straight from the browser, as in scripts/shots.mjs: Playwright's own full-page shot leaves the canvas out on a phone-sized page. */
 async function snap(page, path) { const cdp = await page.context().newCDPSession(page), { data } = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); await writeFile(path, Buffer.from(data, "base64")); }
 
-async function run(name) {
+async function run(name, browser) {
   const s = SCENES[name], t0 = Date.now(), ctx = await browser.newContext({ locale: "en-GB", deviceScaleFactor: 1, ...s.view, timezoneId: "Europe/Copenhagen", geolocation: s.gps, permissions: s.deny ? [] : ["geolocation"] }), page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`)); page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(`${name}: ${m.text().slice(0, 300)}`); });
   await page.clock.setFixedTime(new Date(s.day.at)); await page.route("**/api/wind**", (r) => (s.lost ? r.fulfill({ status: 503, body: "away" }) : r.fulfill({ json: metFixture(s.day) })));
@@ -49,6 +50,6 @@ async function run(name) {
   if (!(await page.evaluate(() => window.__ride.bands?.length === 2 && window.__ride.at?.array.some((v) => v >= 0)))) errors.push(`${name}: no pavement has a colour`);
   if (said.wide) errors.push(`${name}: wider than the screen`); await snap(page, join(out, `${name}.png`)); await ctx.close(); rows.push({ name, open, ...said }); console.log(name, open, "ms", JSON.stringify(said));
 }
-const lanes = +(process.env.LANES ?? 2), queue = [...names]; await Promise.all(Array.from({ length: lanes }, async () => { while (queue.length) { const n = queue.shift(); await run(n).catch((e) => errors.push(`${n}: ${e.message.slice(0, 900)}`)); } }));
+const lanes = +(process.env.LANES ?? 2), queue = [...names]; await Promise.all(Array.from({ length: lanes }, async () => { const browser = await launch(); while (queue.length) { const n = queue.shift(); await run(n, browser).catch((e) => errors.push(`${n}: ${e.message.slice(0, 900)}`)); } await browser.close(); }));
 if (!process.argv[2]) await writeFile(join(out, "report.md"), `# Læ, the screen in ${names.length} situations\n\nBuilt page, headless Chromium without a graphics card, clock and weather fixed.\n\n| scene | time shown | colour scale | sun line | places |\n|---|---|---|---|---|\n${rows.sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name)).map((r) => `| ${r.name} | ${r.time} | ${r.scale} | ${r.sun} | ${r.picks.replaceAll("|", "/")} |`).join("\n")}\n\n${errors.length ? `Failed:\n\n${errors.map((e) => `- ${e}`).join("\n")}` : "Nothing failed."}\n`);
-await browser.close(); server.close(); if (errors.length) { console.error(`FAILED\n${errors.join("\n")}`); process.exit(1); }
+server.close(); if (errors.length) { console.error(`FAILED\n${errors.join("\n")}`); process.exit(1); }

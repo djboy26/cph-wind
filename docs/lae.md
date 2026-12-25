@@ -61,7 +61,7 @@ places, routes, its own Vercel project.
 `npx vitest run src/lae`, and after `npm run build`: `node scripts/lae/shots.mjs`, which walks through the page in 16 situations and
 writes `docs/renders/lae/`. The pictures stay on the machine; `report.md` is committed.
 
-`LANES=4` runs four situations at once; without a graphics card a frame takes seconds, and one lane leaves most of the machine idle.
+`LANES=4` runs four situations at once, each in its own browser. Without a graphics card a frame takes seconds; four lanes take about five minutes.
 
 Two traps, both found by looking:
 

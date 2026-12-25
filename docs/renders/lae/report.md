@@ -1,0 +1,24 @@
+# Læ, the screen in 16 situations
+
+Built page, headless Chromium without a graphics card, clock and weather fixed.
+
+| scene | time shown | colour scale | sun line | places |
+|---|---|---|---|---|
+| desktop-winter | 12:00 Now | −1° feels like, sun and wind included* 9° | The sun reaches 11 % of these pavements* |  |
+| desktop-winter-near | 12:00 Now | −1° feels like, sun and wind included* 9° | The sun reaches 11 % of these pavements* | 1 Frederiksborggade 30 north-east side, 3 min walk* 6–10°* feels like Sun until 14:00* As windy as most* 10 12 14 / 2 Rømersgade 15 north-west side, 4 min walk* 4–10°* feels like Sun until 14:45* As windy as most* 10 12 14 / 3 Nørregade 12 east side, 4 min walk* 5–9°* feels like Sun until 13:00* As windy as most* 10 12 14 |
+| desktop-may | 13:00 Now | 13° feels like, sun and wind included* 21° | The sun reaches 50 % of these pavements* |  |
+| desktop-may-near | 13:00 Now | 13° feels like, sun and wind included* 21° | The sun reaches 50 % of these pavements* | 1 Nørregade 28 east side, 3 min walk* 20–22°* feels like Sun until 14:45* Calmer than most* 06 09 12 15 18 / 2 Købmagergade 62 east side, 4 min walk* 20–22°* feels like Sun until 14:35* Calmer than most* 06 09 12 15 18 / 3 Sankt Gertruds Stræde 10 east side, 3 min walk* 19–22°* feels like Sun until 14:25* Calmer than most* 06 09 12 15 18 |
+| desktop-may-visit | 13:00 Now | 13° feels like, sun and wind included* 21° | The sun reaches 50 % of these pavements* | 1 Nørregade 28 east side, 3 min walk* 20–22°* feels like Sun until 14:45* Calmer than most* 06 09 12 15 18 / 2 Købmagergade 62 east side, 4 min walk* 20–22°* feels like Sun until 14:35* Calmer than most* 06 09 12 15 18 / 3 Sankt Gertruds Stræde 10 east side, 3 min walk* 19–22°* feels like Sun until 14:25* Calmer than most* 06 09 12 15 18 |
+| phone-may | 13:00 Now | 13° feels like, sun and wind included* 21° | The sun reaches 50 % of these pavements* |  |
+| phone-may-near | 13:00 Now | 13° feels like, sun and wind included* 21° | The sun reaches 50 % of these pavements* | 1 Nørregade 28 east side, 3 min walk* 20–22°* feels like Sun until 14:45* Calmer than most* 06 09 12 15 18 / 2 Købmagergade 62 east side, 4 min walk* 20–22°* feels like Sun until 14:35* Calmer than most* / 3 Sankt Gertruds Stræde 10 east side, 3 min walk* 19–22°* feels like Sun until 14:25* Calmer than most* |
+| phone-may-evening | 19:00 Today | 11° feels like, sun and wind included* 19° | The sun reaches 12 % of these pavements* | 1 Nørre Farimagsgade 74 south-east side, 4 min walk* 16–20°* feels like Sun until 20:05* As windy as most* 06 09 12 15 18 / 2 Linnésgade 10 south-east side, 3 min walk* 15–18°* feels like Sun until 19:50* As windy as most* / 3 Nørre Voldgade 52A south-east side, 3 min walk* 13–17°* feels like Sun until 19:40* As windy as most* |
+| small-may-near | 13:00 Now | 13° feels like, sun and wind included* 21° | The sun reaches 50 % of these pavements* | 1 Nørregade 28 east side, 3 min walk* 20–22°* feels like Sun until 14:45* Calmer than most* 06 09 12 15 18 / 2 Købmagergade 62 east side, 4 min walk* 20–22°* feels like Sun until 14:35* Calmer than most* / 3 Sankt Gertruds Stræde 10 east side, 3 min walk* 19–22°* feels like Sun until 14:25* Calmer than most* |
+| phone-grey-da | 12.00 Nu | −2° føles som, med sol og vind* 3° | Skyerne dækker solen, så det er læ for vinden, der afgør det | 1 Købmagergade 56 nordøstsiden, 4 min. gang* 1–4°* føles som Ingen sol her resten af dagen* Mere læ end de fleste* 10 12 14 / 2 Larslejsstræde 6 vestsiden, 5 min. gang* 1–4°* føles som Ingen sol her resten af dagen* Mere læ end de fleste* / 3 Peder Hvitfeldts Stræde 15 vestsiden, 4 min. gang* 1–4°* føles som Ingen sol her resten af dagen* Mere læ end de fleste* |
+| phone-denied | 13:00 Now | 13° feels like, sun and wind included* 21° | The sun reaches 50 % of these pavements* |  |
+| phone-outside | 13:00 Now | 13° feels like, sun and wind included* 21° | The sun reaches 50 % of these pavements* |  |
+| phone-night | 12:15 Tomorrow | −1° feels like, sun and wind included* 9° | The sun reaches 11 % of these pavements* |  |
+| desktop-no-forecast | 13:00 Now | 13° feels like, sun and wind included* 21° | The sun reaches 50 % of these pavements* |  |
+| desktop-example | 10:00 Example | 11° feels like, sun and wind included* 20° | The sun reaches 38 % of these pavements* |  |
+| desktop-to-may | 10:00 Example | 11° feels like, sun and wind included* 20° | The sun reaches 38 % of these pavements* | 1 Larslejsstræde east side, 5 min walk* 20–21°* feels like Sun until 13:15* Calmer than most* 06 09 12 15 18 / 2 Købmagergade 53 south-west side, 4 min walk* 18–21°* feels like Sun until 11:50* As windy as most* 06 09 12 15 18 / 3 Hauser Plads 5 west side, 4 min walk* 18–21°* feels like Sun until 13:45* As windy as most* 06 09 12 15 18 |
+
+Nothing failed.
