@@ -1,0 +1,12 @@
+import type { NotesText } from '../shared/Notes';
+export const notes: NotesText = {
+  problem: 'A hospital you cannot get to in time is not there when labour goes wrong or a child has severe malaria. A common yardstick is that at least 80 % of people should live within two hours of one.',
+  evidence: [
+    { say: '29 % of people in sub-Saharan Africa live more than two hours from a public hospital, assuming they travel by vehicle. For Malawi the same study found 7 %.', from: 'Ouma and others, Lancet Global Health, 2018', href: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5809715/' },
+    { say: 'Worldwide, 93 % of people can reach care within an hour with a motor vehicle, but only 58 % can on foot.', from: 'Weiss and others, Nature Medicine, 2020', href: 'https://research.google/pubs/global-maps-of-travel-time-to-healthcare-facilities/' },
+  ],
+  others: 'The World Health Organization’s AccessMod does this in far more depth, but it is a desktop program for trained analysts. HeiGIT in Heidelberg has a web map of access to health care. I found no page where anyone can place a hospital in Malawi and see the count change.',
+  helps: 'It shows one thing clearly: if a vehicle is waiting, almost everyone in Malawi is within two hours, and by bicycle more than a third are not. Ten well placed hospitals raise the walking share from 33 to 39 %*. Getting everyone a bicycle raises it to 64 %*. Transport is the bigger lever. A shorter distance is no proof of fewer deaths: a study of Malawi found more births in hospital closer by, but not clearly fewer newborn deaths.',
+  limits: ['Speeds are guesses taken from the research: walking 5 km/h on roads and paths, 3.6 off them, slower on slopes. Bicycles 8 to 12 km/h. Vehicles 20 to 80 km/h by type of road. Waiting for a ride, rain and flooded roads are not counted.', 'It includes 67 hospitals I could place on the map. About 15 smaller mission hospitals are missing, so real reach is somewhat better. A few stand at the centre of their town.', 'People come from a model that spreads the census over buildings seen from space, about 19.2 million in all.', '“Where it helps most” looks only at distance. Staff, land, water, power and money decide whether a hospital works.', 'Hospitals over the border are not counted.'],
+  credit: <>Population: High Resolution Settlement Layer, Meta and CIESIN, Columbia University (CC BY 4.0). Roads, water and places © OpenStreetMap contributors, through Overture Maps Foundation. Terrain: Mapzen terrain tiles, with data from SRTM and others.</>,
+};

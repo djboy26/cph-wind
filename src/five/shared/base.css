@@ -1,0 +1,14 @@
+html, body, #root { height: 100%; margin: 0; overflow: hidden; }
+.page { position: fixed; inset: 0; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+.page *, .page *::before { box-sizing: border-box; }
+.page :is(h1, h2, h3, p, ul, ol, dl, dd, figure) { margin: 0; padding: 0; } .page :is(ul, ol) { list-style: none; }
+.page button { font: inherit; color: inherit; background: none; border: 0; padding: 0; border-radius: 0; cursor: pointer; text-align: left; }
+.page :focus-visible { outline: 2.5px solid currentColor; outline-offset: 2px; }
+.page a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.stage { position: absolute; inset: 0; } .stage canvas { outline: none; }
+.gone { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.notes { border: 0; padding: 0; margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(520px, 100vw); max-width: none; background: var(--paper, #fff); color: var(--ink, #111); }
+.notes::backdrop { background: rgb(10 20 30 / .38); }
+.notes > div { padding: 26px 32px 40px; font-size: 15.5px; line-height: 1.5; } .notes h2 { font-size: 20px; line-height: 1.2; margin: 26px 0 8px; font-weight: inherit; } .notes li { padding: 8px 0; border-top: 1px solid var(--line, #ccd); } .notes ul { margin-top: 10px; } .notes a { opacity: .78; }
+.notes .shut { float: right; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; } .notes .made { margin-top: 26px; font-size: 13px; opacity: .8; }
+@media (prefers-reduced-motion: reduce) { .page * { transition: none !important; animation: none !important; } }

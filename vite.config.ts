@@ -10,14 +10,17 @@ const alone = (page: string): Plugin => ({
   generateBundle(_, bundle) { bundle[page].fileName = 'index.html' },
 })
 
-const PAGES: Record<string, string> = { main: 'index.html', map: 'map.html', ride: 'ride.html', lae: 'lae.html', tagsol: 'tagsol.html' }
+/** Five map pages, one problem each (docs/five.md). `npm run build:five` builds only them. */
+const FIVE = ['relief', 'hours']
+
+const PAGES: Record<string, string> = { main: 'index.html', map: 'map.html', ride: 'ride.html', lae: 'lae.html', tagsol: 'tagsol.html', ...Object.fromEntries(FIVE.map((n) => [n, `${n}.html`])) }
 const ALONE = ['lae', 'tagsol']
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), ...(ALONE.includes(mode) ? [alone(PAGES[mode])] : [])],
-  // Five pages: the app (index.html), the flat map (map.html), the film's stage (ride.html, scripts/ride/film.mjs), Læ (lae.html) and Tagsol (tagsol.html).
+  // The app's pages: the app (index.html), the flat map (map.html), the film's stage (ride.html, scripts/ride/film.mjs), Læ (lae.html) and Tagsol (tagsol.html).
   // The phone apps carry only the first, and bring their own data (scripts/native.mjs).
-  build: { copyPublicDir: !native, rollupOptions: { input: ALONE.includes(mode) ? { [mode]: PAGES[mode] } : native ? { main: PAGES.main } : PAGES } },
+  build: { copyPublicDir: !native, rollupOptions: { input: mode === 'five' ? Object.fromEntries(FIVE.map((n) => [n, PAGES[n]])) : ALONE.includes(mode) ? { [mode]: PAGES[mode] } : native ? { main: PAGES.main } : PAGES } },
   worker: { format: 'es' },
   server: {
     // Local-dev stand-in for the production /api/wind serverless function: forward
