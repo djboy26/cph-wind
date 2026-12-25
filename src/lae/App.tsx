@@ -10,7 +10,7 @@ import { Horizon } from './Horizon';
 import { momentAt, QUARTER, type Moment } from './hours';
 import { LaeEngine } from './LaeEngine';
 import type { FeltNow, LaeIn, LaeOut, Places } from './laeWorker';
-import type { Nearby, Pick } from './model';
+import type { Felt, Nearby, Pick } from './model';
 import { rampCss } from './ramp';
 import { daylight, sunPath } from './spots';
 import { useDay } from './useDay';
@@ -28,6 +28,8 @@ type Gps = 'idle' | 'finding' | 'denied';
 const narrow = () => matchMedia('(max-width: 760px)').matches;
 const savedLang = (): Lang => { try { const l = localStorage.getItem('lae.lang'); if (l === 'da' || l === 'en') return l; } catch { /* not kept here */ } return (navigator.language || '').startsWith('da') ? 'da' : 'en'; };
 const share = (v: number, l: Lang) => `${v > 0 && v < 0.01 ? '<1' : num(v * 100, 0, l)} %`;
+/** A range, because the wind of a single street is not known well: 17–20°, or −2 to 1°. */
+const degrees = (f: Felt, w: Words, l: Lang) => { const a = num(f.lo, 0, l), b = num(f.hi, 0, l); return a === b ? `${a}°` : `${a}${f.lo < 0 ? ` ${w.to} ` : '–'}${b}°`; };
 
 export default function App() {
   const host = useRef<HTMLDivElement>(null), engine = useRef<LaeEngine | null>(null), worker = useRef<Worker | null>(null), panel = useRef<HTMLElement>(null), pins = useRef<HTMLDivElement>(null);
@@ -90,7 +92,7 @@ export default function App() {
   }, [phone, made]);
 
   const path = useMemo(() => { if (!at) return []; const d = daylight(at); return sunPath(d.rise, d.set); }, [at]);
-  const grey = !!moment && moment.air.cloud >= COVERED, best = picks.length ? picks[0].feltC - r!.typicalC : 0;
+  const grey = !!moment && moment.air.cloud >= COVERED, ordinary = picks.length ? r!.typical : null;
   const winter = !may && at > 0 && [9, 10, 11, 0, 1].includes(new Date(at).getMonth());
 
   const nearMe = <button type="button" className={picks.length ? 'near small' : 'near'} onClick={locate} disabled={gps === 'finding' || !places}>{gps === 'finding' ? `${w.finding} …` : w.near}</button>;
@@ -127,13 +129,13 @@ export default function App() {
         {!picks.length && <p className="or">{w.orTap}</p>}
 
         {picks.length > 0 && <>
-          <div className="sum"><h2>{w.within(r!.of, span?.now && k === 0 ? '' : clock(at, lang), clock(at + 4 * QUARTER, lang))}</h2><p>{w.typical(`${num(r!.typicalC, 0, lang)}°`)}</p>{best < 1 && <p className="flat">{w.close(`${num(Math.max(0, best), 1, lang)}°`)}</p>}</div>
+          <div className="sum"><h2>{w.within(r!.of, span?.now && k === 0 ? '' : clock(at, lang), clock(at + 4 * QUARTER, lang))}</h2>{ordinary && <p>{w.typical(degrees(ordinary, w, lang))}</p>}{ordinary && picks[0].felt.mid <= ordinary.hi && <p className="flat">{w.close}</p>}</div>
           <ol className="picks">{picks.map((p, i) => (
             <li key={p.i} className={i === open ? 'on' : ''}><button type="button" onClick={() => show(i)}>
               <span className="no">{i + 1}</span>
               <span className="place"><b>{p.street ? `${p.street}${numbers[p.i] ? ` ${numbers[p.i]}` : ''}` : w.unnamed}</b><span>{w.sides[eighth(p.sideDeg)]}, {w.walk(Math.max(1, Math.round(p.walkM / 80)))}</span></span>
-              <span className="feel"><b>{num(p.feltC, 0, lang)}°*</b><span>{w.feels}</span></span>
-              <span className="facts"><span>{sunLine(p, grey, w, lang)}</span><span>{p.windMs < 0.5 ? w.calm(num(0.5, 1, lang)) : `${w.wind} ${num(p.windMs, 1, lang)} m/s*`}</span></span>
+              <span className="feel"><b>{degrees(p.felt, w, lang)}*</b><span>{w.feels}</span></span>
+              <span className="facts"><span>{sunLine(p, grey, w, lang)}</span><span>{w.shelter[p.shelter]}</span></span>
               {(!phone || i === open) && <Horizon skyline={p.skyline} path={path} at={at} lang={lang} label={`${w.strip}. ${sunLine(p, grey, w, lang)}`} />}
             </button></li>))}</ol>
         </>}

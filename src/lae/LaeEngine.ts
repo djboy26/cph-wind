@@ -1,5 +1,5 @@
 // src/lae/LaeEngine.ts
-// Medvind's city with one thing drawn on it: every measured pavement, coloured by how warm it feels.
+// Medvind's city with one thing drawn on it: every pavement with a result, coloured by how warm it feels.
 // No arrows and no routes. The light, the photo and the shadows are the city's own.
 
 import * as THREE from 'three';
@@ -35,7 +35,7 @@ export class LaeEngine extends AppEngine {
     for (const hidden of [true, false]) {
       const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...this.look, uA: hidden ? this.ghost : { value: 0.94 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, depthFunc: hidden ? THREE.GreaterDepth : THREE.LessEqualDepth,
         vertexShader: `attribute vec4 aAt; attribute vec2 aSize; attribute float aT; uniform float uWide; varying float vT, vX;
-          void main() { vT = aT; vX = position.x; vec2 along = aAt.zw, right = vec2(-along.y, along.x); float s = sign(aSize.y), wide = min(uWide, abs(aSize.y) + 0.6);
+          void main() { vT = aT; vX = position.x; if (aT < -5.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } vec2 along = aAt.zw, right = vec2(-along.y, along.x); float s = sign(aSize.y), wide = min(uWide, abs(aSize.y) + 0.6);
             vec2 p = aAt.xy + right * s * (1.0 - position.x * wide) + along * position.z * (aSize.x + 0.4); gl_Position = projectionMatrix * viewMatrix * vec4(p.x, 0.45, p.y, 1.0); }`,
         fragmentShader: `uniform vec3 uRamp[5]; uniform float uA, uUnadapt; varying float vT, vX;
           void main() { float v = clamp(vT, 0.0, 1.0) * 4.0; int k = int(min(3.0, floor(v))); gl_FragColor = vec4(mix(uRamp[k], uRamp[k + 1], v - float(k)) * uUnadapt, uA * smoothstep(0.0, 0.08, vX) * smoothstep(1.0, 0.92, vX));
@@ -48,8 +48,9 @@ export class LaeEngine extends AppEngine {
   }
 
   setFelt(f: FeltNow) { this.felt = f; this.colour(); }
+  /** -9 marks a spot without a result; the shader leaves it out. */
   private colour() {
-    const f = this.felt, a = this.at; if (!f || !a || a.count !== f.t.length) return; const k = 1 / (f.hi - f.lo); for (let i = 0; i < f.t.length; i++) a.array[i] = (f.t[i] - f.lo) * k; a.needsUpdate = true;
+    const f = this.felt, a = this.at; if (!f || !a || a.count !== f.t.length) return; const k = 1 / (f.hi - f.lo); for (let i = 0; i < f.t.length; i++) a.array[i] = Number.isNaN(f.t[i]) ? -9 : Math.max(-1, (f.t[i] - f.lo) * k); a.needsUpdate = true;
   }
 
   protected override lightUp(l: Light, w: Weather) { super.lightUp(l, w); RAMP.forEach((c, i) => beforeTone(c, l.exposure, this.look.uRamp.value[i])); }

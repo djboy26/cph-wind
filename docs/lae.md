@@ -6,8 +6,8 @@ street graph and street wind formula, and changes how none of them behave.
 ## What the screen does
 
 - The 3D city now, its measured pavements coloured by how warm they feel.
-- "Near me": the three warmest spots for the next hour within 5 minutes' walk, at least 90 m apart. Each shows the hours of sun, the
-  wind, the feels-like temperature and the roofs as they stand round that very spot with the sun's path over them.
+- "Near me": the three warmest spots for the next hour within 5 minutes' walk, at least 90 m apart. Each shows the hours of sun, whether it is
+  calmer than most nearby, the feels-like range and the roofs as they stand round that very spot with the sun's path over them.
 - One slider: from now to sunset in quarters of an hour. After sunset it shows tomorrow.
 - `#may` opens an example day, always labelled as an example, because in December the sun reaches about one pavement in ten at noon.
 
@@ -17,23 +17,39 @@ street graph and street wind formula, and changes how none of them behave.
 |---|---|---|
 | Skyline round each spot, every 2° from 40° to 320°, at 1.2 m | laser scan at 1 m (Danmarks Højdemodel) | measured; two ways of casting the shadows agree on 97 to 99 % of spots |
 | Sun or shade | sun's position against that skyline | awnings, scaffolding and houses newer than the scan are missing |
-| Wind along the street | MET Norway forecast through `src/math` | **never measured in a street** |
+| Wind along the street | MET Norway forecast through `src/math`, then `src/lae/shelter.ts` | **never measured in a street**, see below |
 | Feels like | UTCI from air, damp, wind and radiation (`comfort.ts`); walls and ground taken as warm as the air | formula checked against 40 reference values, never against a person |
 
-16,912 spots on 8,692 street pieces: inner-city streets with houses measured on both sides. Two versions of the skyline, bare trees and
-trees in leaf. Rebuild with `python scripts/lae/horizon.py <folder with the height scan>`, then `npm run data:lock`.
+16,912 spots on 8,692 street pieces: inner-city streets with houses measured on both sides. 15,827 of them get a result; the rest stand
+by a tall building. Two versions of the skyline, bare trees and trees in leaf. Rebuild with `python scripts/lae/horizon.py <folder with
+the height scan>` and `python scripts/lae/towers.py <the same folder>`, then `npm run data:lock`.
+
+## What the screen says about wind, and why
+
+On 2026-12-25 the wind test work ran the street formula on wind-tunnel measurements of a Japanese neighbourhood (Niigata,
+zenodo.org/records/15429018). Among low houses the street it calls calmer was calmer in 76 % of pairs, but it made the middle difference
+0.46 : 1 where the tunnel had 0.72 : 1. With a 60 m tower added it was right in 47 % of pairs. So in Læ:
+
+- **No wind number for a street.** Only "calmer than", "as windy as" or "windier than most", of the spots within the walk, and only where the formula's difference
+  is 0.6 : 1 or more, which by the figures above should be right about three times in four.
+- **Differences shrunk** to 0.42 of the formula's on a log scale before anything is worked out from them.
+- **Feels-like as a range**, wide enough for the wind of about 8 streets in 10. It covers doubt about the street's wind, not a wrong forecast.
+- **No result near tall buildings**: anything 40 m or more over at least 150 m², out to twice its height. Those pavements have no colour and
+  are never a pick. The 40 m and the twice are our choice, after the one to two heights wind engineers look at.
+
+All of it leans on one tunnel test of another city. The numbers sit together at the top of `src/lae/shelter.ts`.
 
 ## How much it helps (simulated 2026-12-25, 60 random starts, 9 days, 4 hours of the day)
 
-All in feels-like degrees, all unproven.
+In feels-like degrees, all unproven. The wind of each street was drawn at random with the error above.
 
-| the best Læ spot against | if the wind formula is right | if single streets stray from it as much as the airflow simulation shows (D8) |
+| the best Læ spot against | gain | wins |
 |---|---|---|
-| an ordinary pavement within 5 minutes | 4 to 7° warmer | 3 to 6° warmer |
-| any other **sunny** pavement within 5 minutes | 1 to 3° warmer | about 1° warmer, and it wins only 5 to 6 times in 10 |
+| an ordinary pavement within 5 minutes | 3 to 6° warmer | |
+| any other **sunny** pavement within 5 minutes | 0.5 to 1.3° warmer | about 7 times in 10 |
 
 So most of the gain is the sun, which sun-map apps already show. What only Læ has is the wind part, and that part stands or falls with
-the wind meter test. If sheltered spots are not clearly calmer there, Læ is a sun map with a nicer city.
+a test in real streets. If sheltered spots are not clearly calmer there, Læ is a sun map with a nicer city.
 
 ## Left out on purpose
 

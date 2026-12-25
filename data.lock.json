@@ -1,6 +1,6 @@
 {
   "$comment": "Which build of the map data this code runs on. Written by npm run data:publish (or data:lock); read by npm run data:pull. Do not edit by hand.",
-  "version": "5a83e84e84f5",
+  "version": "686f04337b89",
   "origin": null,
   "publishedAt": null,
   "files": {
@@ -3775,6 +3775,10 @@
     "public/data/lae/spots.bin.gz": {
       "bytes": 1837673,
       "sha256": "111f08dbee21bcccf1926ff3d9b33a49289462e8f76f60a21c3d4ed846afd940"
+    },
+    "public/data/lae/towers.json": {
+      "bytes": 13097,
+      "sha256": "ceee225395c9ccfd8b9374bcf0501fb5a7c802601e54661a73f09d431f9a6527"
     },
     "public/data/ride/city.bin.gz": {
       "bytes": 1993130,

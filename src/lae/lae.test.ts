@@ -7,6 +7,7 @@ import { parsePack } from '../ride/pack';
 import { feltFor, radiantFor, sunlight, TO_10M } from './comfort';
 import { momentAt, spanFor, type Moment } from './hours';
 import { Model } from './model';
+import { BAND, byTower, shelterOf, streetWind, type Towers } from './shelter';
 import { daylight, sunOn, sunPath, sunSpell } from './spots';
 import { utciFor } from './utci';
 
@@ -30,6 +31,17 @@ describe('sun and radiation', () => {
   it('feels warmer in the sun and colder in the wind', () => { const f = feltFor({ tempC: 12, humidityPct: 60, cloud: 0.1 }, 45); expect(f(1, 0.5, true) - f(1, 0.5, false)).toBeGreaterThan(4); expect(f(1, 0.5, true)).toBeGreaterThan(f(3, 0.5, true)); expect(TO_10M).toBeCloseTo(1.379, 3); });
 });
 
+const TOWERS = JSON.parse(readFileSync('public/data/lae/towers.json', 'utf8')) as Towers;
+
+describe('what the wind formula is worth', () => {
+  it('turns its middle pair, 0.46 : 1, into the measured 0.72 : 1, and keeps the order', () => { expect(streetWind(0.46, 1) / streetWind(1, 1)).toBeCloseTo(0.72, 2); expect(streetWind(2, 1)).toBeGreaterThan(streetWind(1, 1)); expect(streetWind(1.7, 1.7)).toBeCloseTo(1.7, 9); expect(streetWind(0, 2)).toBeGreaterThan(0); expect(streetWind(3, 0)).toBe(0); });
+  it('gives a range that would call the middle pair right 76 times in 100', () => { // chance that a normal deviate stays under the difference of two streets over their spread
+    const d = -Math.log(0.72) / ((Math.log(BAND) / 1.28) * Math.SQRT2); let p = 0.5; for (let x = 0; x < d; x += 1e-4) p += (1e-4 * Math.exp((-x * x) / 2)) / Math.sqrt(2 * Math.PI); expect(p).toBeCloseTo(0.76, 2);
+  });
+  it('only speaks of calmer or windier when the difference is clear, and of neither on a still day', () => { expect(shelterOf(0.5, 1, 6)).toBe('calmer'); expect(shelterOf(0.8, 1, 6)).toBe('same'); expect(shelterOf(1.8, 1, 6)).toBe('windier'); expect(shelterOf(0.1, 1, 1.5)).toBe('still'); });
+  it('stays away from tall buildings, inside their plan too', () => { const t = { reach: 2, towers: [{ h: 50, hull: [[0, 0], [400, 0], [400, 400], [0, 400]] }] }; expect(byTower(200, 200, t)).toBe(true); expect(byTower(-99, 200, t)).toBe(true); expect(byTower(-101, 200, t)).toBe(false); expect(byTower(480, 480, t)).toBe(false); });
+});
+
 describe('the slider', () => {
   const steps: ForecastStep[] = [0, 1, 2].map((h) => ({ time: new Date(Date.parse('2026-05-10T10:00:00Z') + h * 3600e3).toISOString(), wind: { speedMs: 4 + h, directionDeg: h ? 10 : 350 }, conditions: { tempC: 10 + h, humidityPct: 60, cloudPct: 50 * h } }));
   it('reads between the hours, the wind round the compass', () => { const m = momentAt(steps, Date.parse('2026-05-10T10:30:00Z'))!; expect(m.air.tempC).toBeCloseTo(10.5); expect(m.air.cloud).toBeCloseTo(0.25); expect(m.wind.speedMs).toBeCloseTo(4.5); expect(Math.min(m.wind.directionDeg, 360 - m.wind.directionDeg)).toBeLessThan(2); expect(momentAt(steps, Date.parse('2026-05-10T14:00:00Z'))).toBeNull(); });
@@ -40,8 +52,13 @@ describe('the slider', () => {
 });
 
 describe('the real city', async () => {
-  const model = new Model(await file('app/wind.bin.gz'), await file('lae/spots.bin.gz'), await file('app/graph.bin.gz')), at = { lat: 55.6786, lon: 12.5723 }; // by Gammeltorv
+  const model = new Model(await file('app/wind.bin.gz'), await file('lae/spots.bin.gz'), await file('app/graph.bin.gz'), TOWERS), at = { lat: 55.6786, lon: 12.5723 }; // by Gammeltorv
   it('has a spot on the pavements of the inner city', () => { expect(model.spots.n).toBeGreaterThan(15000); expect(Math.max(...model.x) - Math.min(...model.x)).toBeLessThan(6500); });
+  it('has no result by the towers of Carlsberg Byen, the SAS hotel or City Hall, and keeps most of the old town', () => {
+    const near = (lat: number, lon: number) => { const x = (lon - 12.575) * 111320 * Math.cos((55.679 * Math.PI) / 180), z = (55.679 - lat) * 111320; return model.known.filter((i) => Math.hypot(model.x[i] - x, model.z[i] - z) < 60).length; };
+    expect(near(55.6666, 12.5357)).toBe(0); expect(near(55.67484, 12.56356)).toBe(0); expect(near(55.67577, 12.56564)).toBe(0); expect(near(55.6805, 12.5768)).toBeGreaterThan(5); expect(model.known.length / model.spots.n).toBeGreaterThan(0.8);
+    const t = model.felt(day('2026-04-15T11:00:00Z')); expect(t.filter((v) => !Number.isNaN(v))).toHaveLength(model.known.length);
+  });
   it('puts the sun on the north side of an east-west street at noon in April, and not on the south side', () => {
     const sun = sunOn(Date.parse('2026-04-15T11:10:00Z')); let n = 0, s = 0, N = 0, S = 0;
     for (let i = 0; i < model.spots.n; i++) { if (Math.abs(((model.deg[i] % 180) + 180) % 180 - 90) > 12) continue; const north = Math.abs((((model.deg[i] + (model.spots.off[i] < 0 ? 270 : 90)) % 360) + 180) % 360 - 180) < 30; if (north) { N++; if (model.spots.sunny(i, sun)) n++; } else { S++; if (model.spots.sunny(i, sun)) s++; } }
@@ -49,7 +66,7 @@ describe('the real city', async () => {
   });
   it('finds three different places within a five-minute walk, the best first', () => {
     const ms = [0, 15, 30].map((q) => day(new Date(Date.parse('2026-04-15T11:00:00Z') + q * 60e3).toISOString())), r = model.near(at.lat, at.lon, ms, Date.parse('2026-04-15T18:00:00Z'));
-    expect(r.picks).toHaveLength(3); expect(r.of).toBeGreaterThan(50); for (const p of r.picks) { expect(p.walkM).toBeLessThanOrEqual(400); expect(p.street).not.toBe(''); expect(p.sunny).toBe(true); expect(p.feltC).toBeGreaterThan(r.typicalC); expect(p.spell.kind).toBe('until'); }
+    expect(r.picks).toHaveLength(3); expect(r.of).toBeGreaterThan(50); for (const p of r.picks) { expect(p.walkM).toBeLessThanOrEqual(400); expect(p.street).not.toBe(''); expect(p.sunny).toBe(true); expect(p.felt.mid).toBeGreaterThan(r.typical!.mid); expect(p.felt.lo).toBeLessThan(p.felt.mid); expect(p.felt.hi).toBeGreaterThan(p.felt.mid); expect(p.spell.kind).toBe('until'); }
     expect(Math.hypot(r.picks[0].x - r.picks[1].x, r.picks[0].z - r.picks[1].z)).toBeGreaterThan(80);
   });
   it('does not walk on water: nothing across the harbour from the end of Nyhavn', () => { const { at: got } = model.within(55.6789, 12.5945); for (const i of got.keys()) expect(model.x[i]).toBeLessThan(1500); });
