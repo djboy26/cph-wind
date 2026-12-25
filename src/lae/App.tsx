@@ -43,8 +43,7 @@ export default function App() {
   // ---- the city, made anew for the example day because its trees are in leaf
   useEffect(() => {
     if (!host.current) return; let e: LaeEngine; const small = Math.min(innerWidth, innerHeight) < 600, cores = navigator.hardwareConcurrency || 4;
-    LaeEngine.season = may ? 'leaf' : null;
-    try { e = new LaeEngine(host.current, { quality: small || cores < 6 ? 'low' : 'high' }); } catch (err) { console.warn('3D', err); queueMicrotask(() => setFailed(true)); return; }
+    try { e = new LaeEngine(host.current, { quality: small || cores < 6 ? 'low' : 'high', season: may ? 'leaf' : null }); } catch (err) { console.warn('3D', err); queueMicrotask(() => setFailed(true)); return; }
     engine.current = e; e.onReady = setReady; (window as unknown as { __ride: LaeEngine }).__ride = e; queueMicrotask(() => setMade((n) => n + 1)); return () => { e.dispose(); engine.current = null; };
   }, [may]);
   const [felt, setFelt] = useState<FeltNow | null>(null), [places, setPlaces] = useState<Places | null>(null), [near, setNear] = useState<{ key: string; r: Nearby } | null>(null), [broken, setBroken] = useState(false), [from, setFrom] = useState<From | null>(null), [gps, setGps] = useState<Gps>('idle'), [open, setOpen] = useState(0);

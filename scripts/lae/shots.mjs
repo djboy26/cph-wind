@@ -48,6 +48,7 @@ async function run(name, browser) {
   // The engine does not ask whether a shader compiled, so a broken one just draws nothing: ask here.
   const dead = await page.evaluate(() => { const r = window.__ride.renderer, gl = r.getContext(); return r.info.programs.filter((p) => !gl.getProgramParameter(p.program, gl.LINK_STATUS)).map((p) => gl.getProgramInfoLog(p.program) || p.name || "no reason given"); }); if (dead.length) errors.push(`${name}: a shader does not compile: ${dead.join("; ").slice(0, 300)}`);
   if (!(await page.evaluate(() => window.__ride.bands?.length === 2 && window.__ride.at?.array.some((v) => v >= 0)))) errors.push(`${name}: no pavement has a colour`);
+  if (/Example/.test(said.time) && (await page.evaluate(() => window.__ride.season)) !== "leaf") errors.push(`${name}: bare trees in May`);
   if (said.wide) errors.push(`${name}: wider than the screen`); await snap(page, join(out, `${name}.png`)); await ctx.close(); rows.push({ name, open, ...said }); console.log(name, open, "ms", JSON.stringify(said));
 }
 const lanes = +(process.env.LANES ?? 2), queue = [...names]; await Promise.all(Array.from({ length: lanes }, async () => { const browser = await launch(); while (queue.length) { const n = queue.shift(); await run(n, browser).catch((e) => errors.push(`${n}: ${e.message.slice(0, 900)}`)); } await browser.close(); }));

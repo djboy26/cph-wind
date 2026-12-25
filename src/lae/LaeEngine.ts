@@ -5,7 +5,9 @@
 import * as THREE from 'three';
 import { AppEngine } from '../ride/appEngine';
 import { beforeTone, type Light, type Weather } from '../ride/atmosphere';
+import { RideEngine } from '../ride/engine';
 import { shared } from '../ride/materials';
+import type { Season } from '../ride/trees';
 import type { FeltNow, Places } from './laeWorker';
 import { RAMP } from './ramp';
 
@@ -18,7 +20,8 @@ export class LaeEngine extends AppEngine {
   private felt: FeltNow | null = null; private at: THREE.InstancedBufferAttribute | null = null; private bands: THREE.Mesh[] = [];
   private readonly look = { uWide: { value: 3 }, uRamp: { value: RAMP.map(() => new THREE.Color()) }, uUnadapt: shared.uUnadapt }; private readonly ghost = { value: 0 };
 
-  constructor(host: HTMLElement, opts: { quality: 'high' | 'low' }) { super(host, { ...opts, reducedMotion: true }); this.controls.maxDistance = 9000; }
+  /** `season` is null for today's trees. It is set on RideEngine itself: a static set through this class would not reach it. */
+  constructor(host: HTMLElement, opts: { quality: 'high' | 'low'; season: Season | null }) { RideEngine.season = opts.season; super(host, { quality: opts.quality, reducedMotion: true }); this.controls.maxDistance = 9000; }
 
   /** Medvind's wind arrows need a field of their own; Læ has none. */
   protected override async load() {}
