@@ -11,7 +11,7 @@ const alone = (page: string): Plugin => ({
 })
 
 /** Five map pages, one problem each (docs/five.md). `npm run build:five` builds only them. */
-const FIVE = ['relief', 'hours']
+const FIVE = ['five', 'relief', 'hours', 'metres', 'milder', 'warm']
 
 const PAGES: Record<string, string> = { main: 'index.html', map: 'map.html', ride: 'ride.html', lae: 'lae.html', tagsol: 'tagsol.html', ...Object.fromEntries(FIVE.map((n) => [n, `${n}.html`])) }
 const ALONE = ['lae', 'tagsol']

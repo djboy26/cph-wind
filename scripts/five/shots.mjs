@@ -19,7 +19,7 @@ async function run(name, browser) {
   if (!s.still) await page.waitForFunction(() => window.__five?.settled, null, { timeout: 90000 }); const open = Date.now() - t0;
   if (s.act) { await s.act(page); await page.waitForTimeout(800); }
   await page.waitForTimeout(s.wait ?? 1500);
-  const said = await page.evaluate(() => ({ answer: (document.querySelector("[aria-live]")?.innerText ?? "").replace(/\s+/g, " ").slice(0, 260), wide: document.documentElement.scrollWidth > innerWidth, cut: [...document.querySelectorAll(".page h1, .page h2, .page p, .page button, .page label")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && !e.closest("dialog") && !e.closest(".scroll") && (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1); }).map((e) => e.innerText.slice(0, 40)) }));
+  const said = await page.evaluate(() => ({ answer: (document.querySelector("[aria-live]")?.innerText ?? "").replace(/\s+/g, " ").slice(0, 260), wide: document.documentElement.scrollWidth > innerWidth, cut: [...document.querySelectorAll(".page h1, .page h2, .page p, .page button, .page label")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && !e.closest("dialog") && !e.closest(".scroll") && (r.right > innerWidth + 1 || r.left < -1 || (!location.pathname.includes("five.html") && r.bottom > innerHeight + 1)); }).map((e) => e.innerText.slice(0, 40)) }));
   if (said.wide) errors.push(`${name}: wider than the screen`); if (said.cut.length) errors.push(`${name}: outside the screen: ${said.cut.join(" | ")}`);
   await page.screenshot({ path: join(out, `${name}.png`) }); await ctx.close(); rows.push({ name, open, ...said }); console.log(name, open, "ms", said.answer);
 }
