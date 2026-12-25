@@ -58,9 +58,10 @@ places, routes.
 
 ## Its own address
 
-`npm run build:lae` builds Læ alone, opened at the root of the address, without Medvind's pages. It is for a second Vercel project with
-that as its build command. Do not link that project to the repository: Vercel would then put `main`, which is Medvind, on Læ's address
-at every push. Publish by asking for a deployment of this branch.
+`npm run build:lae` builds Læ alone, opened at the root of the address, without Medvind's pages. The second
+Vercel project, `lae-copenhagen`, has that as its build command and serves https://lae-copenhagen.vercel.app, public since 2026-12-25 for
+five testers. It is not linked to the repository on purpose: Vercel would then put `main`, which is Medvind, on Læ's address at every
+push. So a push does not change the public page; publish by asking Vercel for a production deployment of this branch.
 
 ## Checking it
 
