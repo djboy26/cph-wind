@@ -11,6 +11,6 @@
       ]
     }
   ],
-  "rewrites": [{ "source": "/map", "destination": "/map.html" }, { "source": "/ride", "destination": "/index.html" }, { "source": "/lae", "destination": "/lae.html" }],
+  "rewrites": [{ "source": "/map", "destination": "/map.html" }, { "source": "/ride", "destination": "/index.html" }, { "source": "/lae", "destination": "/lae.html" }, { "source": "/tagsol", "destination": "/tagsol.html" }],
   "ignoreCommand": "sh scripts/vercel-ignore.sh"
 }

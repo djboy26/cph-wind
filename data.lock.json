@@ -1,6 +1,6 @@
 {
   "$comment": "Which build of the map data this code runs on. Written by npm run data:publish (or data:lock); read by npm run data:pull. Do not edit by hand.",
-  "version": "686f04337b89",
+  "version": "d5cc8b04706d",
   "origin": null,
   "publishedAt": null,
   "files": {
@@ -6367,6 +6367,662 @@
     "public/data/segtiles/index.json": {
       "bytes": 1283,
       "sha256": "6ac0fdc2e5e8e6f4703215fee3ba38e1a293813d157dfcdd9ee614cd0fa326d1"
+    },
+    "public/data/tagsol/-1_-1.bin.gz": {
+      "bytes": 120837,
+      "sha256": "ee49e6862e8609611cefced14b32343a52ae6ebb32b9fccf062a4e3925da73c9"
+    },
+    "public/data/tagsol/-1_-2.bin.gz": {
+      "bytes": 71166,
+      "sha256": "2838e9bdf4f10f5f95070dc258c1d603249623953a627b6386dbbfcb02daee8b"
+    },
+    "public/data/tagsol/-1_-3.bin.gz": {
+      "bytes": 54912,
+      "sha256": "a1dfcf74f762551ad6f0f136383e9ebe052a3507067313810ca8c267b8038ead"
+    },
+    "public/data/tagsol/-1_-4.bin.gz": {
+      "bytes": 62910,
+      "sha256": "e3b4c20f2598d80150ad1bfd012a0fb1cfde624b5780fddb6bb5c0169a3ab0c5"
+    },
+    "public/data/tagsol/-1_-5.bin.gz": {
+      "bytes": 13452,
+      "sha256": "27e6a10e5862a7f191655f1ba0f150d60010bdd8c4b85a084a17656edc03e4fc"
+    },
+    "public/data/tagsol/-1_-6.bin.gz": {
+      "bytes": 2403,
+      "sha256": "2203e4b8e39fd15557698b8433a81a9accd4d2c844d7a41847e89d224beeb3f0"
+    },
+    "public/data/tagsol/-1_-7.bin.gz": {
+      "bytes": 108879,
+      "sha256": "d47a9f54c3a5d8f861742451daa3caecd56a92b887b64264ff2ff6bd77e6cdfe"
+    },
+    "public/data/tagsol/-1_-8.bin.gz": {
+      "bytes": 68060,
+      "sha256": "9dd3e2772a16cca72e1bccc3ab202c257265791b59b270228e729a99fc27b08a"
+    },
+    "public/data/tagsol/-1_0.bin.gz": {
+      "bytes": 142084,
+      "sha256": "55c1c759bce6d5759f13a734e085c45f167a4a0a8e02cd39d535f22a268b9205"
+    },
+    "public/data/tagsol/-1_1.bin.gz": {
+      "bytes": 48539,
+      "sha256": "d13968496aa13d74530b19bf28d3aaef21357608b5c57424d1bfd5778e4dfd8a"
+    },
+    "public/data/tagsol/-1_2.bin.gz": {
+      "bytes": 11149,
+      "sha256": "88f24e32b9df7a57338c316ede74b456851f3c782da9e482bb6e318a5d2c832b"
+    },
+    "public/data/tagsol/-1_3.bin.gz": {
+      "bytes": 23459,
+      "sha256": "e62efcb22be62cfee9e7aebf34b6e473910c27e2947783c5ece56ed1e6a79f78"
+    },
+    "public/data/tagsol/-1_4.bin.gz": {
+      "bytes": 32863,
+      "sha256": "6fcc67262d11b9b2411da014123af86dad757ba47f834cb116ec5630a9beb374"
+    },
+    "public/data/tagsol/-1_5.bin.gz": {
+      "bytes": 12951,
+      "sha256": "4b6c4896cd680cd765aeb5ece3ff5a38f3da1ec25e6292dca9b546bb141de235"
+    },
+    "public/data/tagsol/-2_-1.bin.gz": {
+      "bytes": 68821,
+      "sha256": "27c0b5572f50db2c98529cc367be4f84eede2a97b248d72c63bcd622c97e7c17"
+    },
+    "public/data/tagsol/-2_-2.bin.gz": {
+      "bytes": 77021,
+      "sha256": "9e5829669eea19cba4b7566201bea747f5982a9a7d14cbdb4d69bcbd210fe246"
+    },
+    "public/data/tagsol/-2_-3.bin.gz": {
+      "bytes": 111533,
+      "sha256": "3df3ca3b7ae1590dd4b439a68558dffaab75abbbdbf1e2c32352e8f389b340bb"
+    },
+    "public/data/tagsol/-2_-4.bin.gz": {
+      "bytes": 32641,
+      "sha256": "8bc0d7965f80aac5efbd012941a1cf10df546fbf86556d3d5ff9bb17644d5791"
+    },
+    "public/data/tagsol/-2_-5.bin.gz": {
+      "bytes": 11107,
+      "sha256": "fbcea6487f81ea7666ac090c662f04fdf494319dc2435904f60207592b7297a3"
+    },
+    "public/data/tagsol/-2_-6.bin.gz": {
+      "bytes": 4222,
+      "sha256": "ab8ea9fc5df3e424454cf209fdc40087dd64c08229961cd44e72dc55143763d7"
+    },
+    "public/data/tagsol/-2_-7.bin.gz": {
+      "bytes": 81414,
+      "sha256": "b2163e1e35358be5d581608c61dc6deede83f4c2ebb08ed6e96288b5ee56eccb"
+    },
+    "public/data/tagsol/-2_-8.bin.gz": {
+      "bytes": 30407,
+      "sha256": "d87a9fa8158b8e701c9e877d30a5afbcf0d913f8d2f67f1383dcb1528c2e90dc"
+    },
+    "public/data/tagsol/-2_0.bin.gz": {
+      "bytes": 49755,
+      "sha256": "2c65238eb7882b0352f8a02d5371e508e2429c36c09852d760a00f5d5d5c052f"
+    },
+    "public/data/tagsol/-2_1.bin.gz": {
+      "bytes": 76531,
+      "sha256": "14ccbc70a34e79384aa00101ad6a72feac2c6ce4c00f823f97631145cb4a2191"
+    },
+    "public/data/tagsol/-2_2.bin.gz": {
+      "bytes": 909,
+      "sha256": "f610b5f9f2a4531486723800ad325191eda81d9b61cd80ba96a920c7bd9ce37f"
+    },
+    "public/data/tagsol/-2_3.bin.gz": {
+      "bytes": 3527,
+      "sha256": "8a68487afff525b71ef788592645a570f5f62836cf4e8da4b11e5c8e12f9da4e"
+    },
+    "public/data/tagsol/-2_4.bin.gz": {
+      "bytes": 52381,
+      "sha256": "63fa2c5801e3542f4870623a21fc8b511316cf6987592e8ec5f953262dc4aa90"
+    },
+    "public/data/tagsol/-2_5.bin.gz": {
+      "bytes": 22837,
+      "sha256": "9057e9079c69804c60cd1409298d9a4aa47ae20ce76faf13792f4f666d3e6ef7"
+    },
+    "public/data/tagsol/-3_-1.bin.gz": {
+      "bytes": 66568,
+      "sha256": "f3fd4636ace5b7f2c42a18f66cba62a27b1b42370ea110d1a416da57b6c267b3"
+    },
+    "public/data/tagsol/-3_-2.bin.gz": {
+      "bytes": 118763,
+      "sha256": "b25f61b1da8361cad1c42f488123558ec4d8be353a17f7ac0ce6433c773eaab1"
+    },
+    "public/data/tagsol/-3_-3.bin.gz": {
+      "bytes": 87250,
+      "sha256": "09a11aae3cb4ca093a7786406aeb20840c1a7af1807cffd58e27ddddae557048"
+    },
+    "public/data/tagsol/-3_-4.bin.gz": {
+      "bytes": 112657,
+      "sha256": "4de5a5297289ad37531590238c0aee8290a4808e9b08630faec777dfa3dc8eea"
+    },
+    "public/data/tagsol/-3_-5.bin.gz": {
+      "bytes": 83869,
+      "sha256": "4233de094cf38ec7c82de3a629ed93e1d7f9be23883d5ea4f64fa3eb024bd89b"
+    },
+    "public/data/tagsol/-3_-6.bin.gz": {
+      "bytes": 74564,
+      "sha256": "1182b3fe536781dfd639a61050fc0204c2decb5fbcb074878e2530cfbaf2cb14"
+    },
+    "public/data/tagsol/-3_-7.bin.gz": {
+      "bytes": 42630,
+      "sha256": "ee9068fdceaa75db48357ab3e8b50b7ce4793ebe631e64a4a9a48d9fd3a4330b"
+    },
+    "public/data/tagsol/-3_-8.bin.gz": {
+      "bytes": 11191,
+      "sha256": "93e82645b5697ac8355f5fa8a48ba1ffb8bca4ad64f182a0e061c50549b584cd"
+    },
+    "public/data/tagsol/-3_0.bin.gz": {
+      "bytes": 72651,
+      "sha256": "e62e5978c2f57616931eefcc82dfaf6fdfb19a0cb3ed67b919770e3f79cc2373"
+    },
+    "public/data/tagsol/-3_1.bin.gz": {
+      "bytes": 135832,
+      "sha256": "7d84090e8a3ec671fe6f7c1664b91402afc567ace11a9ced8e968882946adfea"
+    },
+    "public/data/tagsol/-3_2.bin.gz": {
+      "bytes": 106075,
+      "sha256": "b58015ed8714d204dcf5879002ad63951ac0d1dc4c23606c4e6cc9c9ece25996"
+    },
+    "public/data/tagsol/-3_3.bin.gz": {
+      "bytes": 26161,
+      "sha256": "296a90d23c24642b5b9d101baeb64a2f858be0edca2a5ca28146a8d5953d9c1b"
+    },
+    "public/data/tagsol/-3_4.bin.gz": {
+      "bytes": 6457,
+      "sha256": "4608c5e82c7841afeaa137f19e6c2d6553b00584e052b6d5ad9f1f6db3a09d31"
+    },
+    "public/data/tagsol/-3_5.bin.gz": {
+      "bytes": 22363,
+      "sha256": "512fdec8248e39971850b4a207bba6821b472b0e7d2559c2f373ebebeea5f326"
+    },
+    "public/data/tagsol/-3_6.bin.gz": {
+      "bytes": 33530,
+      "sha256": "28808f47083cdb80f89df27c4da2f087d02445f5774e58445c8e440d00f719c6"
+    },
+    "public/data/tagsol/-4_-1.bin.gz": {
+      "bytes": 105011,
+      "sha256": "ad73514616444ae2c202694cfa999734dfd46d0432bde9ec2acfa3928b43ce52"
+    },
+    "public/data/tagsol/-4_-2.bin.gz": {
+      "bytes": 96712,
+      "sha256": "33399b1a8e0910b4c78d58877e84c3cedd1cd312cf128a0a39707ed2daff1de9"
+    },
+    "public/data/tagsol/-4_-3.bin.gz": {
+      "bytes": 44121,
+      "sha256": "593546010a843c887c5ee3db25d3e347cd9a6a60c58db6f0ccf97e5d598e6d4f"
+    },
+    "public/data/tagsol/-4_-4.bin.gz": {
+      "bytes": 123517,
+      "sha256": "92950036529c429c16da75ecc113482b065c52d182daa5bda833cb7ac33921c2"
+    },
+    "public/data/tagsol/-4_-5.bin.gz": {
+      "bytes": 110069,
+      "sha256": "ed9fce7ac3837fc9e13c0438db6dfb5a5021b5c555373b22d9c2089a1e3c1799"
+    },
+    "public/data/tagsol/-4_-6.bin.gz": {
+      "bytes": 114903,
+      "sha256": "68702670d8c051745e540cae7cd12ae6390b9745ba8bb1a41b846e34704ddddc"
+    },
+    "public/data/tagsol/-4_-7.bin.gz": {
+      "bytes": 26873,
+      "sha256": "7af8e0e3a9528f1b2f2065a9521b695b64fc2dc2f9ec1292fc71fed840145469"
+    },
+    "public/data/tagsol/-4_-8.bin.gz": {
+      "bytes": 11962,
+      "sha256": "13873751b179c97a3bbee00fbc49e08f9491c1a34e70e8e311c7de42f029c546"
+    },
+    "public/data/tagsol/-4_0.bin.gz": {
+      "bytes": 93711,
+      "sha256": "69de68a99cff871476542268d84d396d39b9aa9f5900cc8231e509534a565576"
+    },
+    "public/data/tagsol/-4_1.bin.gz": {
+      "bytes": 147599,
+      "sha256": "a8c3aea5384191c993a86bef4c318a9475d2b4d3725aafc9214d6df14b519fbe"
+    },
+    "public/data/tagsol/-4_2.bin.gz": {
+      "bytes": 130027,
+      "sha256": "9694132cd95f803a6d7e39e16f602baf271e3479a6089916e5272af7403d3e33"
+    },
+    "public/data/tagsol/-4_3.bin.gz": {
+      "bytes": 53709,
+      "sha256": "2986701061bdf6f370e1180a775125d0855a448ce56fbacb2ebe55eb5989f96b"
+    },
+    "public/data/tagsol/-4_4.bin.gz": {
+      "bytes": 15215,
+      "sha256": "1cf702b8ccf351376a6de561351cd27362b2475f5ae21e62e14d0ea5977bbec6"
+    },
+    "public/data/tagsol/-4_5.bin.gz": {
+      "bytes": 42255,
+      "sha256": "89204e475ef215842af718f4bb18d109a28872ce211b5fac0d298aa52d933b7d"
+    },
+    "public/data/tagsol/-4_6.bin.gz": {
+      "bytes": 25466,
+      "sha256": "3def750d6c62a0e43eb7ec90848da8acab2c8e7f5b6d9c6048fc67a9a63670bc"
+    },
+    "public/data/tagsol/-5_-1.bin.gz": {
+      "bytes": 46806,
+      "sha256": "09c1900b37a5d7627cdb9d9255a740b80d5d004263093d1924cc7c9a5abde850"
+    },
+    "public/data/tagsol/-5_-2.bin.gz": {
+      "bytes": 109761,
+      "sha256": "304d83230eb05f1b854c1e8523065199dbf60faae5723614faccd7bd0ccfe3be"
+    },
+    "public/data/tagsol/-5_-3.bin.gz": {
+      "bytes": 79861,
+      "sha256": "8a76a0acf5535416188099c7253a9f1959c2a484a474fac0564ae736aa48af0d"
+    },
+    "public/data/tagsol/-5_-4.bin.gz": {
+      "bytes": 71713,
+      "sha256": "d1113954986307e06a447055db4234bb30d7bbb1ffe947f1eeb3d559962e8e13"
+    },
+    "public/data/tagsol/-5_-5.bin.gz": {
+      "bytes": 98908,
+      "sha256": "96fa1bd51f0fb6d0fe459b8b0b4b8559300782966fbe6f054bd58fadab2f92c2"
+    },
+    "public/data/tagsol/-5_-6.bin.gz": {
+      "bytes": 54161,
+      "sha256": "a0b816baf479a2f762e83fcfa6e37a822a468c7afb5aff12222d0e3ed11f5e78"
+    },
+    "public/data/tagsol/-5_-7.bin.gz": {
+      "bytes": 54214,
+      "sha256": "e830d76682674d25def00ac8815f7ee4007d81feb6be57b26bedc4d4792fe769"
+    },
+    "public/data/tagsol/-5_-8.bin.gz": {
+      "bytes": 22827,
+      "sha256": "c47d0559d2aaf9b8e544e978cef5714972359ed307908c27b56040c491e9ed20"
+    },
+    "public/data/tagsol/-5_0.bin.gz": {
+      "bytes": 116148,
+      "sha256": "4e99564b5aefa99a788e79d81742d885bfe9ebc3687ecfcb3c28d55026c50dbc"
+    },
+    "public/data/tagsol/-5_1.bin.gz": {
+      "bytes": 107130,
+      "sha256": "f53ef784c3509381581e4ff47cb4832968e8beecfabc3d8e571c4ba8054e1e5c"
+    },
+    "public/data/tagsol/-5_2.bin.gz": {
+      "bytes": 57453,
+      "sha256": "2bff856da841709da19271560af245d310476deb465fa2234dc6f04ded77bd78"
+    },
+    "public/data/tagsol/-5_3.bin.gz": {
+      "bytes": 54751,
+      "sha256": "82cb20faf3c6e33754bca4741d5caea40d00197515bd6d199f740f964c46ef5a"
+    },
+    "public/data/tagsol/-5_4.bin.gz": {
+      "bytes": 35431,
+      "sha256": "3ae9e806483f7d45ee8e3068ab37c3ad99a5d2014473a8cc55ee31c62ba0d75e"
+    },
+    "public/data/tagsol/-5_5.bin.gz": {
+      "bytes": 54979,
+      "sha256": "7eda8a31a4db4e614495650df4b964156cbe277c7608ddf44703e750b9294944"
+    },
+    "public/data/tagsol/-5_6.bin.gz": {
+      "bytes": 52455,
+      "sha256": "b14b2cbe4ead9c3fa9ebd8f991dab68394e59b95244288dcba15ffedff599397"
+    },
+    "public/data/tagsol/-6_-1.bin.gz": {
+      "bytes": 71917,
+      "sha256": "6553d4126ac93e90cfcb7f30e31d435a2b18e84c47f55403b0615269a57163bc"
+    },
+    "public/data/tagsol/-6_-2.bin.gz": {
+      "bytes": 106975,
+      "sha256": "5037064e5123c3aeb1b067899cc24f1996540e43c2cc719c314a9d52b74dac29"
+    },
+    "public/data/tagsol/-6_-3.bin.gz": {
+      "bytes": 97939,
+      "sha256": "4535ac977ffe490aae88b88fb1463b31ffa2f55266c1fb6540bfab72b29c2a94"
+    },
+    "public/data/tagsol/-6_-4.bin.gz": {
+      "bytes": 55693,
+      "sha256": "1e8432c7793df6b53de2452a72be662b2a2beb78139df323df252e4923d827db"
+    },
+    "public/data/tagsol/-6_-5.bin.gz": {
+      "bytes": 98915,
+      "sha256": "247610d0d90283757ec19abc3416d3478fd6fa8377dba4667b0f1e0443cc6be7"
+    },
+    "public/data/tagsol/-6_-6.bin.gz": {
+      "bytes": 99385,
+      "sha256": "d11c0e8b56597fdf3a5278f1cc40b0965586a3223fe25f02eb78d94b9cacd715"
+    },
+    "public/data/tagsol/-6_-7.bin.gz": {
+      "bytes": 73964,
+      "sha256": "4fdd89a9f3dc9e07ddc35b028921eec2adc031a3d28dfe3ddcd61f932f607da5"
+    },
+    "public/data/tagsol/-6_-8.bin.gz": {
+      "bytes": 36363,
+      "sha256": "d33bb3d0a32991c1c4fd60628384dcffde4022866fc3737036415bbff70be5e8"
+    },
+    "public/data/tagsol/-6_0.bin.gz": {
+      "bytes": 54063,
+      "sha256": "1411a53c43c73e23eb673b08ce572b8db78e0195708d2343825748e2ea457edd"
+    },
+    "public/data/tagsol/-6_1.bin.gz": {
+      "bytes": 45689,
+      "sha256": "de44cde8f79e0ae144a70898be888cb2366d6d680d4b627569321229c33915c2"
+    },
+    "public/data/tagsol/-6_2.bin.gz": {
+      "bytes": 40962,
+      "sha256": "45a0f961899609bb29ae428461d5bc93d3cec83d6c9d79868ba3f19ec4848990"
+    },
+    "public/data/tagsol/-6_3.bin.gz": {
+      "bytes": 24151,
+      "sha256": "eea9a831a3a3e1a42957550ae7fa53ec0afdffadd895baea3065b0fcaedbe864"
+    },
+    "public/data/tagsol/-6_4.bin.gz": {
+      "bytes": 11515,
+      "sha256": "9c4ce01c2046acc5335f0f7c476f82d333b0008485edaf720c8db078b54fd8a5"
+    },
+    "public/data/tagsol/-6_5.bin.gz": {
+      "bytes": 7761,
+      "sha256": "bf12fa1d6560527ee8c3b72f39d1e05b0d47c3376e0b64688d38544cf346c6e9"
+    },
+    "public/data/tagsol/-6_6.bin.gz": {
+      "bytes": 51377,
+      "sha256": "051267aeb221cd1911dff42d3c06931450f29ae3d72d8851681078c44eccebd1"
+    },
+    "public/data/tagsol/0_-1.bin.gz": {
+      "bytes": 153149,
+      "sha256": "5961f72a576356de5f994565010752595f0cd7cd3d8a3069808551e781656bbb"
+    },
+    "public/data/tagsol/0_-2.bin.gz": {
+      "bytes": 33256,
+      "sha256": "00fee157d5d818bb04646651b8081f5e895ba9cb6d06317b1c77cfedb447018b"
+    },
+    "public/data/tagsol/0_-3.bin.gz": {
+      "bytes": 60433,
+      "sha256": "474ec2990346260bbca6fb14d5b892a1ea205f25892245db4e9720ded23bd0c2"
+    },
+    "public/data/tagsol/0_-4.bin.gz": {
+      "bytes": 50814,
+      "sha256": "fbaf849574e18a548cd2c15d9f83b94bd077af1954b956aa38c7d9fa12efebb4"
+    },
+    "public/data/tagsol/0_-5.bin.gz": {
+      "bytes": 138759,
+      "sha256": "6daa5eda8c3a83f4fa3b8f29102cb5058e386200fc2b6455be0d392c399ec657"
+    },
+    "public/data/tagsol/0_-6.bin.gz": {
+      "bytes": 104717,
+      "sha256": "ae8d0eea013ce3e03a6c4216468e26d1a02a9ff4a69a4fcd4dc8542277e4666e"
+    },
+    "public/data/tagsol/0_-7.bin.gz": {
+      "bytes": 120939,
+      "sha256": "29fce22e85087c991eb4214ac88d30b5017cbd4fc39cdd165f29aa7d3719fa7e"
+    },
+    "public/data/tagsol/0_-8.bin.gz": {
+      "bytes": 25301,
+      "sha256": "2de575f8a4c02be792b9ad4db3a09a8c7fae0ada685dd62a5f7eaa2fb567f5c7"
+    },
+    "public/data/tagsol/0_0.bin.gz": {
+      "bytes": 88593,
+      "sha256": "6f6597afc5f00f1f075c0aa6eb4d23e17066652b9558595371ae312c84b8f450"
+    },
+    "public/data/tagsol/0_1.bin.gz": {
+      "bytes": 48670,
+      "sha256": "ce2f0de53a65e10dfe8d959d3ed721d395c30d5e22daa6f6d0a3e01d205380a1"
+    },
+    "public/data/tagsol/0_2.bin.gz": {
+      "bytes": 44727,
+      "sha256": "2efa2b1138a11b13d92e06aecf0d096119282f74cd6c0e102099dfdedf8768ed"
+    },
+    "public/data/tagsol/0_3.bin.gz": {
+      "bytes": 77564,
+      "sha256": "823a1ebb71b86644d655034b371c7c5599659e0234521b7601dd94a66dfc741d"
+    },
+    "public/data/tagsol/1_-1.bin.gz": {
+      "bytes": 133700,
+      "sha256": "a3ae2b0c088f0276bf59a123b03d6ce6468e4c21586809e43bc9f19108ac1444"
+    },
+    "public/data/tagsol/1_-2.bin.gz": {
+      "bytes": 150376,
+      "sha256": "9518b5e2be4e0abd65b2e70059777f57d36715d9c6d0499e0be61d664d0d18de"
+    },
+    "public/data/tagsol/1_-3.bin.gz": {
+      "bytes": 45237,
+      "sha256": "6167eba32db3a1edc6044bc8df89f2b27c45e33b3b4db7aa64e35006a03eeb0a"
+    },
+    "public/data/tagsol/1_-4.bin.gz": {
+      "bytes": 63116,
+      "sha256": "e62450c71c4479bd0a0f780ac7639ffb3fa90e13f4f3409b83eab05e6ba9c911"
+    },
+    "public/data/tagsol/1_-5.bin.gz": {
+      "bytes": 133375,
+      "sha256": "47dc0d990a1a979471607639e931ee1cfa5d5f30db4fdd70a69ceb1716bff266"
+    },
+    "public/data/tagsol/1_-6.bin.gz": {
+      "bytes": 101722,
+      "sha256": "1968aaf1f143181a4760e1e8272cbedd88e0c2f32212e8ff796de35f30f6132e"
+    },
+    "public/data/tagsol/1_-7.bin.gz": {
+      "bytes": 79416,
+      "sha256": "7386e380b62d64b7a54b03995a78122f445ffcba43238d4d6d382067506f94ce"
+    },
+    "public/data/tagsol/1_0.bin.gz": {
+      "bytes": 80968,
+      "sha256": "dc48c939212e70511d2677774d1c213120d3cb3766c959a3bf1168363d560df3"
+    },
+    "public/data/tagsol/1_1.bin.gz": {
+      "bytes": 89701,
+      "sha256": "9a2106fde2bd2fe7180e48f28c84968d44f08aa8c037c0b56f37ec44bb3b62d5"
+    },
+    "public/data/tagsol/1_2.bin.gz": {
+      "bytes": 11936,
+      "sha256": "5879bd69be185c1d0b3688f929063f8de99572702bb2887cc22279a1243226dc"
+    },
+    "public/data/tagsol/1_3.bin.gz": {
+      "bytes": 23965,
+      "sha256": "c5f11d1ef589af3342e66cbaa971c7caa2a5470ae0da03eb4c48b9fa3bfbe80a"
+    },
+    "public/data/tagsol/1_4.bin.gz": {
+      "bytes": 13409,
+      "sha256": "126d3b53d2ca79eed8b7eac2275e5e3b2e08d2f92d2b6685bf488833afa21ff5"
+    },
+    "public/data/tagsol/1_5.bin.gz": {
+      "bytes": 3805,
+      "sha256": "201875726e7d1377c3721e45ce1e52deaf7b068f309dd94b344c5fce3e178e3d"
+    },
+    "public/data/tagsol/1_6.bin.gz": {
+      "bytes": 3274,
+      "sha256": "b06f27fee225282b5ad7d1e50b1ef8b94c1555c2736851d36e8cf4aa94c3a8db"
+    },
+    "public/data/tagsol/2_-1.bin.gz": {
+      "bytes": 70459,
+      "sha256": "76312c5909d07cce169029d2eba2b46f063ab382f901cd1892efb764ebe2bc09"
+    },
+    "public/data/tagsol/2_-2.bin.gz": {
+      "bytes": 72987,
+      "sha256": "8bc89bc54a63852750617a1ebaf0a26f3a02f5b0fe87550a56f3649a6b06d01d"
+    },
+    "public/data/tagsol/2_-3.bin.gz": {
+      "bytes": 5663,
+      "sha256": "d4f930ff4503673dc16618fc200d4e6c79ada2836bf7f22ab8816d6fb50c8ff3"
+    },
+    "public/data/tagsol/2_-4.bin.gz": {
+      "bytes": 17740,
+      "sha256": "e7f8bb0fcad3795da2aab2b2b5c3ee22ffd8fe450383c3cc8b4a577fc6c6ec00"
+    },
+    "public/data/tagsol/2_-5.bin.gz": {
+      "bytes": 49190,
+      "sha256": "00f9bfdb0c7f350803d86c39fcca4b497445de9588067568cc4b626b2cd3e511"
+    },
+    "public/data/tagsol/2_-6.bin.gz": {
+      "bytes": 19540,
+      "sha256": "c0417a4938172000e2a19035acf0ef0ca24c9920c3cc54d3d563678e348ad828"
+    },
+    "public/data/tagsol/2_-7.bin.gz": {
+      "bytes": 68105,
+      "sha256": "11f983bfccb8fac733e2c307d7ef65ca9bde758f97b3354baa59ee95315f3f08"
+    },
+    "public/data/tagsol/2_-8.bin.gz": {
+      "bytes": 5517,
+      "sha256": "367ed4d5aab0680e8336c0613b8160a5b619bf5a66afc389d78092dce712b8e2"
+    },
+    "public/data/tagsol/2_0.bin.gz": {
+      "bytes": 83133,
+      "sha256": "21966a6a71cb91fb622e4505553931be5af6611523cfb1b125507f294b863534"
+    },
+    "public/data/tagsol/2_1.bin.gz": {
+      "bytes": 76042,
+      "sha256": "713a1c994d98d01db130fa10926f215da55fcf64c6089ba912310727551c9575"
+    },
+    "public/data/tagsol/2_2.bin.gz": {
+      "bytes": 58770,
+      "sha256": "74914d6b328fae20b5f7c18e8de633f520c2e712238d395f58d5dd42a88a74aa"
+    },
+    "public/data/tagsol/2_3.bin.gz": {
+      "bytes": 79550,
+      "sha256": "6e6b8a0d4536af6524a56749a4b4cb8b68cbec5d7d0eb25d1bc5c241de2010f1"
+    },
+    "public/data/tagsol/2_4.bin.gz": {
+      "bytes": 57000,
+      "sha256": "dd2771d00ab4e259a57cc3bad79028035f453950e82d7d23e4862ecf6da23afb"
+    },
+    "public/data/tagsol/2_5.bin.gz": {
+      "bytes": 30301,
+      "sha256": "2438f8fccc848aabef8e1297ff858bd85b890e7abfc424fabbe9ecfbe6f554b1"
+    },
+    "public/data/tagsol/2_6.bin.gz": {
+      "bytes": 27487,
+      "sha256": "ab1634ea5ab48d24325a8675e63255e972fd230abfd53f60ff622a02f26c394a"
+    },
+    "public/data/tagsol/3_-1.bin.gz": {
+      "bytes": 27013,
+      "sha256": "b934ad629b013d57789915961f4221f854a8c5b38bd6872f3f448c3a4ffd432d"
+    },
+    "public/data/tagsol/3_-3.bin.gz": {
+      "bytes": 855,
+      "sha256": "1cbcb87b37f620ebbd9d9af1fb54408670c4d89f0b8eeb6792be71b4ec02bd95"
+    },
+    "public/data/tagsol/3_-4.bin.gz": {
+      "bytes": 3793,
+      "sha256": "1ee2b20407741b82db6747ce82a786a76d6d0f4356d98dbbbcd398816e511894"
+    },
+    "public/data/tagsol/3_-5.bin.gz": {
+      "bytes": 2366,
+      "sha256": "36363e5107e7912fd26814cacc5452f550f0f7617ecfd8f1330e92153ca47a06"
+    },
+    "public/data/tagsol/3_-7.bin.gz": {
+      "bytes": 9520,
+      "sha256": "b497870748487d42efe72df31828ab4f5b308e40ffa3b8ba19e28c9238e1f9fb"
+    },
+    "public/data/tagsol/3_0.bin.gz": {
+      "bytes": 40420,
+      "sha256": "69081ad474d3a2580eaa476b76f46633c843bb94cd9603cc3b9892d5e0db1fb8"
+    },
+    "public/data/tagsol/3_1.bin.gz": {
+      "bytes": 5633,
+      "sha256": "224dd08bdbaf5af2f3d5bafc77d429f330a7b7f651e92e57f08792260b7e686e"
+    },
+    "public/data/tagsol/3_2.bin.gz": {
+      "bytes": 61502,
+      "sha256": "77c403dd15f335fe9498a320731f5731e6205e1ce971061b8a2848b404649554"
+    },
+    "public/data/tagsol/3_3.bin.gz": {
+      "bytes": 101941,
+      "sha256": "d94b4c6e8f9040a5be478949dccc08915d1304de80b9aa97b4c331a13efb823d"
+    },
+    "public/data/tagsol/3_4.bin.gz": {
+      "bytes": 98207,
+      "sha256": "b8498aef72f73f265542b06490aec10d3d167b286b44b1413432cc8f91e03444"
+    },
+    "public/data/tagsol/3_5.bin.gz": {
+      "bytes": 52480,
+      "sha256": "2054d0b53fb169e0e13bb154f41dc11329aaf3185a6855adeee7d60dab3faad9"
+    },
+    "public/data/tagsol/3_6.bin.gz": {
+      "bytes": 15871,
+      "sha256": "f310136845ee1926acd7489b8d2f5d36f3c4173134baa0abbe885dfd7775bc26"
+    },
+    "public/data/tagsol/4_-2.bin.gz": {
+      "bytes": 13995,
+      "sha256": "434a1f2cbdc85c83a71819edff7aae77ad781a974c0ae469285095ef7f770ea1"
+    },
+    "public/data/tagsol/4_-3.bin.gz": {
+      "bytes": 9170,
+      "sha256": "f1a0157abd956b8f67eb701893d31cdb74ee3088a8e87740a69a1b5fe69e33b9"
+    },
+    "public/data/tagsol/4_-4.bin.gz": {
+      "bytes": 17533,
+      "sha256": "5db805efe3de0b04d7749eec2ff6e5e1c2df0be406fb3f68d0fb77a8ffa9c1e0"
+    },
+    "public/data/tagsol/4_0.bin.gz": {
+      "bytes": 456,
+      "sha256": "6ce5d0d35de1373d4cc0734abbaa655c1d61c9b0eaaa4ff26ddef04affb2a4e1"
+    },
+    "public/data/tagsol/4_2.bin.gz": {
+      "bytes": 39758,
+      "sha256": "5b9468e0fcf1bbb46b7d23fa31656983099fb7bac43c3ca3480617ee9e253602"
+    },
+    "public/data/tagsol/4_3.bin.gz": {
+      "bytes": 106484,
+      "sha256": "54721d3a7b8bdca31a1cb36327988883e3604b9f053f5b09fad23cb0944e4d6a"
+    },
+    "public/data/tagsol/4_4.bin.gz": {
+      "bytes": 79662,
+      "sha256": "5f43da9d8b6212e4a545f88b41e904d3957102270d5cd092c619cdda4775843a"
+    },
+    "public/data/tagsol/4_5.bin.gz": {
+      "bytes": 85317,
+      "sha256": "56c1852750d6e5ddddc738cc6c03fda080fc4d5ec1641a8a5d8b1406a45f933f"
+    },
+    "public/data/tagsol/4_6.bin.gz": {
+      "bytes": 48107,
+      "sha256": "f6f2e5887c6704bd1cf7f4d5249c254a2a2a59d63eb35ca0a725d711a139d271"
+    },
+    "public/data/tagsol/5_-2.bin.gz": {
+      "bytes": 13600,
+      "sha256": "9a8c70177a1e22f2a5f481536b7da2aa09b3aa73bbd6af602f51152a77972bd6"
+    },
+    "public/data/tagsol/5_-3.bin.gz": {
+      "bytes": 5435,
+      "sha256": "81923a2363bae3040045c01b921f9ae4a4de3edeba856dcdce7cb0176dcee99a"
+    },
+    "public/data/tagsol/5_0.bin.gz": {
+      "bytes": 1780,
+      "sha256": "613498c13fd7441a7b944734d94d4176d757e64062ca3fb70756dd12d1324c74"
+    },
+    "public/data/tagsol/5_2.bin.gz": {
+      "bytes": 54134,
+      "sha256": "1588ab60d4d054ddc9d64c330d35c9199adfb3e5e44c93f974bf9f969ed560f8"
+    },
+    "public/data/tagsol/5_3.bin.gz": {
+      "bytes": 93172,
+      "sha256": "14f6bbc58cb435f495dab1bd8719004333d149340fa159845457c6b51393d492"
+    },
+    "public/data/tagsol/5_4.bin.gz": {
+      "bytes": 44523,
+      "sha256": "bf600c6ae902967483ee68d932457d0704a93ee7bd0679f7e877e4d2de3bf322"
+    },
+    "public/data/tagsol/5_5.bin.gz": {
+      "bytes": 56747,
+      "sha256": "96a7ee90ae159afd1ad13930f3b971bdab283c2faa513dfd0a3db060e21d1c82"
+    },
+    "public/data/tagsol/5_6.bin.gz": {
+      "bytes": 22957,
+      "sha256": "66b6a9b1f58e4832e571c8757e4ff77fbe41b44e33ca0da70d09f21c2b5ee219"
+    },
+    "public/data/tagsol/6_-2.bin.gz": {
+      "bytes": 4016,
+      "sha256": "6eca42bb45f35c728258a1d15d7063f61818905978bd16122a4c7ee429c23973"
+    },
+    "public/data/tagsol/6_2.bin.gz": {
+      "bytes": 18979,
+      "sha256": "69b5e37c96e0148077f0b18fbe43af1fdd4408819e7890c8e3b7a68fbf13abbe"
+    },
+    "public/data/tagsol/6_3.bin.gz": {
+      "bytes": 41905,
+      "sha256": "289b956931fe8054fe99971d524c4d56fa14986c0fbe2138c5833b0d469b5be6"
+    },
+    "public/data/tagsol/6_4.bin.gz": {
+      "bytes": 18377,
+      "sha256": "e8688fc1dab8a1c87f49cabb68539560a71bbb6d01d7536d6ea044f4126c9452"
+    },
+    "public/data/tagsol/6_5.bin.gz": {
+      "bytes": 8715,
+      "sha256": "d3e94b8b42d6671391b8e1a00e5730752941adc23f35d2b52dcb2eba9cbe6039"
+    },
+    "public/data/tagsol/index.json": {
+      "bytes": 1219,
+      "sha256": "7b26d12dd5486f245b18b811b59fd656550f8afeb4ce9868f0b85511175c95d5"
     }
   }
 }

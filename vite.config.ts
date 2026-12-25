@@ -4,19 +4,20 @@ import react from '@vitejs/plugin-react'
 // https://vite.dev/config/
 const native = !!process.env.VITE_NATIVE
 
-/** Læ's own address (`npm run build:lae`): that page and no other, opened at the root. */
-const alone: Plugin = {
-  name: 'lae-alone', enforce: 'post',
-  generateBundle(_, bundle) { bundle['lae.html'].fileName = 'index.html' },
-}
+/** Læ's and Tagsol's own addresses (`npm run build:lae`, `build:tagsol`): that page and no other, opened at the root. */
+const alone = (page: string): Plugin => ({
+  name: 'page-alone', enforce: 'post',
+  generateBundle(_, bundle) { bundle[page].fileName = 'index.html' },
+})
 
-const PAGES: Record<string, string> = { main: 'index.html', map: 'map.html', ride: 'ride.html', lae: 'lae.html' }
+const PAGES: Record<string, string> = { main: 'index.html', map: 'map.html', ride: 'ride.html', lae: 'lae.html', tagsol: 'tagsol.html' }
+const ALONE = ['lae', 'tagsol']
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), ...(mode === 'lae' ? [alone] : [])],
-  // Four pages: the app (index.html), the flat map (map.html), the film's stage (ride.html, scripts/ride/film.mjs) and Læ (lae.html).
+  plugins: [react(), ...(ALONE.includes(mode) ? [alone(PAGES[mode])] : [])],
+  // Five pages: the app (index.html), the flat map (map.html), the film's stage (ride.html, scripts/ride/film.mjs), Læ (lae.html) and Tagsol (tagsol.html).
   // The phone apps carry only the first, and bring their own data (scripts/native.mjs).
-  build: { copyPublicDir: !native, rollupOptions: { input: mode === 'lae' ? { lae: PAGES.lae } : native ? { main: PAGES.main } : PAGES } },
+  build: { copyPublicDir: !native, rollupOptions: { input: ALONE.includes(mode) ? { [mode]: PAGES[mode] } : native ? { main: PAGES.main } : PAGES } },
   worker: { format: 'es' },
   server: {
     // Local-dev stand-in for the production /api/wind serverless function: forward

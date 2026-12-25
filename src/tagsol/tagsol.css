@@ -1,0 +1,51 @@
+/* One white column docked to the city. Colour belongs to the roof: slate where there is little sun, pale straw where there is much.
+   The one thing that is played with is the panel slider, and it is drawn as a row of panels. */
+@font-face { font-family: Schibsted; src: url(../app/fonts/schibsted.woff2) format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: Familjen; src: url(../app/fonts/familjen.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
+
+html, body, #root { height: 100%; margin: 0; overflow: hidden; background: #d9dee2; }
+.sol { --ink: #16222d; --dim: #55626d; --line: #d3d9de; --soft: #eff3f4; --paper: #fff; --glass: #1c2733; --sea: #38688a; --pad: 28px; --col: 408px;
+  position: fixed; inset: 0; color: var(--ink); font: 450 15px/1.4 Schibsted, system-ui, sans-serif; letter-spacing: -.004em; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.sol *, .sol *::before { box-sizing: border-box; } .sol [hidden] { display: none !important; }
+.sol :is(h1, h2, p, ul, dl, dd) { margin: 0; padding: 0; } .sol ul { list-style: none; }
+.sol button { font: inherit; color: inherit; letter-spacing: inherit; background: none; border: 0; padding: 0; border-radius: 0; cursor: pointer; text-align: left; }
+.sol :focus-visible { outline: 2.5px solid var(--sea); outline-offset: 2px; }
+
+.city { position: absolute; inset: 0; transition: opacity .8s ease; } .city canvas { outline: none; }
+.wait { position: absolute; inset: 0 0 0 var(--col); display: grid; place-content: center; gap: 12px; color: var(--dim); text-align: center; padding: 0 30px; } .wait div { width: 180px; height: 2px; background: #c3cbd1; justify-self: center; } .wait i { display: block; height: 100%; background: var(--ink); transform-origin: 0 0; transition: transform .4s; }
+.phone .wait { inset: 0 0 56% 0; }
+.scale { position: absolute; left: var(--col); bottom: 0; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; background: var(--paper); border-left: 1px solid var(--line); font-size: 13.5px; } .scale span { font-weight: 600; margin-right: 6px; } .scale em { font-style: normal; color: var(--dim); } .scale i { width: 150px; height: 9px; }
+.credit { position: absolute; right: 0; bottom: 0; max-width: calc(100vw - var(--col) - 372px); text-align: right; padding: 2px 8px 3px !important; font-size: 11px; color: #2b3842; background: rgb(255 255 255 / .76); }
+
+/* ---- the column. The paper and the part that scrolls are two boxes: one box that is both made Chromium leave the city out of the picture. */
+.panel { position: absolute; left: 0; top: 0; bottom: 0; width: var(--col); background: var(--paper); }
+.roll { height: 100%; padding: 18px var(--pad) 0; display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: thin; } .roll > * { flex: none; }
+.panel header { display: flex; justify-content: space-between; align-items: center; } .mark { font: 600 34px/1 Familjen, sans-serif; letter-spacing: -.045em; } .tongue { color: var(--dim); min-height: 44px; padding: 0 0 0 16px !important; } .tongue:hover { color: var(--ink); }
+
+.ask { position: relative; margin-top: 12px; } .ask label { display: block; font-weight: 600; margin-bottom: 6px; }
+.ask input { width: 100%; height: 50px; border: 1.5px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); font: 500 18px/1 Schibsted, sans-serif; letter-spacing: -.01em; padding: 0 14px; } .ask input::placeholder { color: #7d8993; font-weight: 450; } .ask input:focus-visible { outline-offset: 0; }
+.ask ul { position: absolute; z-index: 5; left: 0; right: 0; top: 100%; background: var(--paper); border: 1.5px solid var(--ink); border-top: 0; } .ask li { padding: 9px 14px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; align-items: baseline; } .ask li + li { border-top: 1px solid var(--line); } .ask li b { font-weight: 600; } .ask li span { color: var(--dim); font-size: 13.5px; text-align: right; } .ask li[aria-selected=true] { background: var(--soft); }
+.nohit { margin-top: 8px !important; color: var(--dim); } .say { margin-top: 14px !important; background: var(--soft); padding: 11px 14px !important; }
+
+.block { margin-top: 24px; display: flex; align-items: baseline; justify-content: space-between; gap: 14px; } .block h2 { font-size: 17px; font-weight: 640; letter-spacing: -.015em; line-height: 1.25; overflow-wrap: anywhere; } .block span { color: var(--dim); white-space: nowrap; } .example { color: var(--dim); font-size: 14px; }
+.verdict { margin-top: 10px !important; font-size: 33px; font-weight: 640; line-height: 1.08; letter-spacing: -.037em; text-wrap: balance; } .why { margin-top: 12px !important; text-wrap: pretty; }
+
+/* ---- the row of panels */
+.size { margin-top: 22px; } .size > div { display: flex; align-items: baseline; gap: 8px; } .size label { font-weight: 600; } .size b { font-weight: 450; color: var(--dim); } .size .link { margin-left: auto; min-height: 0; } .size p { color: var(--dim); font-size: 14px; }
+.size input { --cell: 11px; display: block; width: 100%; height: 48px; margin: 0; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: none; border-radius: 0;
+  background: linear-gradient(90deg, #0000 9.5px, var(--paper) 9.5px) 0 50% / var(--cell) 22px repeat-x, linear-gradient(90deg, var(--glass) var(--at), #d5dce1 var(--at)) 0 50% / 100% 22px no-repeat; }
+.size input::-webkit-slider-runnable-track { height: 48px; background: none; } .size input::-moz-range-track { height: 48px; background: none; }
+.size input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 38px; margin-top: 5px; background: var(--ink); border: 0; border-radius: 0; box-shadow: 0 0 0 3px var(--paper); } .size input::-moz-range-thumb { width: 12px; height: 38px; background: var(--ink); border: 0; border-radius: 0; box-shadow: 0 0 0 3px var(--paper); }
+
+dl > div { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); min-height: 64px; } dl { margin-top: 16px !important; border-bottom: 1px solid var(--line); } dt label { display: block; font-weight: 600; } dt > span { display: block; color: var(--dim); font-size: 13.5px; line-height: 1.35; } dd { flex: none; }
+dd input[type=text] { font: 600 18px/1 Schibsted, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--ink); border: 0; border-bottom: 1.5px solid var(--ink); border-radius: 0; background: none; height: 40px; padding: 0; } .step { display: flex; align-items: center; } .step input { width: 48px; text-align: center; } .step button { width: 40px; height: 40px; text-align: center !important; font-size: 20px !important; background: var(--soft) !important; } .step button:hover { background: #dfe6e9 !important; } .kr { display: flex; align-items: center; gap: 6px; font-weight: 600; } .kr input { width: 98px; text-align: right; } .kr span { min-width: 23px; }
+dd input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 48px; height: 28px; margin: 0; border: 1.5px solid var(--ink); border-radius: 0; position: relative; cursor: pointer; background: var(--paper); } dd input[type=checkbox]::before { content: ''; position: absolute; left: 3px; top: 3px; width: 19px; height: 19px; background: var(--ink); transition: transform .16s; } dd input[type=checkbox]:checked { background: var(--ink); } dd input[type=checkbox]:checked::before { background: #fff; transform: translateX(20px); }
+.link, dt a { font-weight: 550 !important; color: var(--ink) !important; text-decoration: underline !important; text-decoration-thickness: 1px !important; text-underline-offset: 3px; }
+
+.panel footer { margin-top: auto; padding: 14px 0 16px; color: var(--dim); } details { width: 100%; } summary { cursor: pointer; min-height: 36px; line-height: 36px; color: var(--ink); font-weight: 600; } details li { padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+
+/* ---- phone: the column becomes a sheet under the roof */
+.phone { --pad: 18px; } .phone .panel { width: auto; right: 0; top: auto; height: 56%; } .phone .roll { padding: 4px var(--pad) env(safe-area-inset-bottom); } .phone .mark { font-size: 28px; } .phone .ask { margin-top: 0; } .phone .ask label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .phone .ask input { height: 46px; } .phone .block { margin-top: 14px; } .phone .verdict { font-size: 27px; margin-top: 6px !important; } .phone .why { margin-top: 8px !important; } .phone .size { margin-top: 16px; }
+.phone .scale { left: 0; bottom: auto; top: 0; height: 30px; padding: 0 10px; border: 0; font-size: 12.5px; } .phone .scale i { width: 84px; height: 7px; } .phone .credit { bottom: 56%; left: 0; max-width: none; font-size: 9.5px; line-height: 1.25; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) { .sol * { transition: none !important; } }
