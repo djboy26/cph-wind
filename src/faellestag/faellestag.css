@@ -1,0 +1,17 @@
+/* Tagsol's column, with a bar that shows who gets the power and lists of roofs. Blue is the homes, as in the city. */
+.fae .size input { --glass: #2456a6; }
+.fae .dot::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 7px; background: var(--c); }
+.fae .scale { gap: 18px; padding-right: 16px; } .fae .scale span { font-weight: 450; margin: 0; white-space: nowrap; } .fae .scale .sun { display: flex; align-items: center; gap: 8px; } .fae .scale i { width: 84px; }
+.fae .credit { bottom: auto; top: 0; max-width: calc(100vw - var(--col)); }
+.fae .block { flex-direction: column; gap: 1px; } .fae .block span { white-space: normal; font-size: 14px; } .fae .verdict { font-size: 31px; }
+.law { margin-top: 12px !important; padding: 9px 12px !important; background: var(--soft); font-size: 14px; text-wrap: pretty; }
+
+.split { margin-top: 20px; } .split > b { font-weight: 600; } .split > div { display: flex; gap: 2px; height: 26px; margin: 8px 0; } .split i { flex: 0 1 0; min-width: 0; transition: flex-grow .2s; } .split li { display: flex; align-items: center; font-size: 14px; line-height: 1.6; } .split li em { margin-left: auto; font-style: normal; font-weight: 600; }
+.fae dt { font-weight: 600; } .fae dt > span { font-weight: 450; } .fae dd { font-weight: 600; font-size: 16px; text-align: right; max-width: 45%; }
+
+.rows { margin-top: 26px; } .rows h3 { margin: 0; font-size: 17px; font-weight: 640; letter-spacing: -.015em; } .rows > p { color: var(--dim); font-size: 13.5px; text-align: right; } .rows ol { list-style: none; margin: 4px 0 0; padding: 0; border-bottom: 1px solid var(--line); }
+.rows ol button { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 14px; min-height: 54px; padding: 7px 0 !important; border-top: 1px solid var(--line) !important; } .rows ol button:hover { background: var(--soft); } .rows ol button[aria-current=true] { box-shadow: inset 3px 0 0 #2456a6; padding-left: 11px !important; } .rows ol span { color: var(--dim); font-size: 13.5px; line-height: 1.3; overflow-wrap: anywhere; } .rows ol b { display: block; color: var(--ink); font-size: 15px; font-weight: 600; } .rows ol em { font-style: normal; font-weight: 600; white-space: nowrap; }
+.tabs { display: flex; gap: 18px; align-items: baseline; margin-top: 2px; } .tabs button { min-height: 40px; color: var(--dim); } .tabs button[aria-pressed=true] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -7px 0 -5px var(--ink); } .tabs .link { margin-left: auto; }
+
+/* The strip is a hair see-through on purpose: two solid boxes over the city made Chromium leave the city out of the picture. */
+.fae.phone .verdict { font-size: 25px; } .fae.phone .scale { bottom: 56%; top: auto; left: 0; right: 0; height: 28px; gap: 12px; padding: 0 10px; justify-content: space-between; font-size: 11.5px; background: rgb(255 255 255 / .97); } .fae.phone .scale .sun { display: none; } .fae.phone .scale .dot::before { width: 8px; height: 8px; margin-right: 5px; } .fae.phone .credit { top: 0; bottom: auto; left: 0; right: 0; max-width: none; }

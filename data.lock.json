@@ -1,6 +1,6 @@
 {
   "$comment": "Which build of the map data this code runs on. Written by npm run data:publish (or data:lock); read by npm run data:pull. Do not edit by hand.",
-  "version": "d5cc8b04706d",
+  "version": "fd7bd20c09e3",
   "origin": null,
   "publishedAt": null,
   "files": {
@@ -3767,6 +3767,746 @@
     "public/data/cph-roads.json": {
       "bytes": 11579658,
       "sha256": "1935a6984ea47555c885fad32da17c88752d94f3369bee5217517f97d1c08ad6"
+    },
+    "public/data/faellestag/a-c-meyers-vaenge-15.bin.gz": {
+      "bytes": 9660,
+      "sha256": "6f398edc6e8842cbe426624533e7adce565a4948c0ad47d10306e2b789bdb03f"
+    },
+    "public/data/faellestag/absalonsgade-10.bin.gz": {
+      "bytes": 1686,
+      "sha256": "2986fbeec766747d99e3f3045d26e9ef7943f0a48de637e6ec2962e6cb9610c5"
+    },
+    "public/data/faellestag/agnes-henningsens-vej-8.bin.gz": {
+      "bytes": 1094,
+      "sha256": "139a86c231db8167453d5ab5ba917d794725af231f1c05ea8e8e0e33b9c1bb0a"
+    },
+    "public/data/faellestag/amagerfaelledvej-190.bin.gz": {
+      "bytes": 2158,
+      "sha256": "e62e9bcd53bb54eceaf5dfb9b0599375be5009cfa0d93bd228a255e39db17a96"
+    },
+    "public/data/faellestag/amagerfaelledvej-203.bin.gz": {
+      "bytes": 1718,
+      "sha256": "781a6ec580792a3bf402543e03561256d0464b55b60d77c4aeb459218a459e4d"
+    },
+    "public/data/faellestag/amagerfaelledvej-38b.bin.gz": {
+      "bytes": 1127,
+      "sha256": "828a1c002ea2b22f8d51ec6d26015e7d0cdf7ccb3e9ffaed37808e11c6f88c05"
+    },
+    "public/data/faellestag/amaliegade-29b.bin.gz": {
+      "bytes": 10459,
+      "sha256": "43524ba6aa44509d773ee45b06233e383d3a978ca40a33c897fe63d29f52d728"
+    },
+    "public/data/faellestag/artillerivej-130.bin.gz": {
+      "bytes": 7351,
+      "sha256": "21fe15a9a7903bc4e3ea767ce9bf2c3a7e4d72aff0cb4cb994dc8ae0d0ab0e65"
+    },
+    "public/data/faellestag/artillerivej-57.bin.gz": {
+      "bytes": 14119,
+      "sha256": "0926fbaef1148885e14737600a3081bc7170adfdd48282649180f484c50e8696"
+    },
+    "public/data/faellestag/artillerivej-69e.bin.gz": {
+      "bytes": 1629,
+      "sha256": "5912ab2d3ee912a0c5f8ac9bf276b65aa794c9c76961cb1f2bdb98f949f42583"
+    },
+    "public/data/faellestag/artillerivej-75.bin.gz": {
+      "bytes": 1940,
+      "sha256": "cf76fc7749bc104d930dc85d0bde309ac2413dad9ecfa11337384581abfb1009"
+    },
+    "public/data/faellestag/asiatisk-plads-2.bin.gz": {
+      "bytes": 7965,
+      "sha256": "68f2024791e26ca0a192ac42e2e2095eb7aa6432a704c8ff170b07f626aeb95b"
+    },
+    "public/data/faellestag/assensgade-2.bin.gz": {
+      "bytes": 1286,
+      "sha256": "fddb51121d091699c234ae0984308122b7693e61c65d7892898c815718593420"
+    },
+    "public/data/faellestag/bag-raadhuset-3.bin.gz": {
+      "bytes": 2816,
+      "sha256": "aaf91b435edfdf2d11b02193610941673a8c6171f03a85b62e2b75f88ef1c297"
+    },
+    "public/data/faellestag/baldersgade-24.bin.gz": {
+      "bytes": 1419,
+      "sha256": "bb448f8e2d9d7707e1a6326ec40683bd9211e116b7938aea58d55a17649473fb"
+    },
+    "public/data/faellestag/bavnehoej-alle-32.bin.gz": {
+      "bytes": 2641,
+      "sha256": "9c93fb8763d13b869a751f9594d20df31febbfe8e2f66301ccf40275339cc520"
+    },
+    "public/data/faellestag/bavnehoej-alle-40.bin.gz": {
+      "bytes": 1233,
+      "sha256": "cb1558e3b5e76cb8846a7e07c5e7b6f5284acc1aa474a75bf92c86882159d97c"
+    },
+    "public/data/faellestag/bertel-thorvaldsens-plads-2.bin.gz": {
+      "bytes": 4894,
+      "sha256": "70c45ba709bd00afded6f611083bb46da27743d6d86e1492584491ee9edc7a88"
+    },
+    "public/data/faellestag/birketinget-5.bin.gz": {
+      "bytes": 22211,
+      "sha256": "82298381e03f06d15028841653a07225d1da9addcce08fa73059fc2a075e4ed8"
+    },
+    "public/data/faellestag/biskop-krags-vaenge-7.bin.gz": {
+      "bytes": 7644,
+      "sha256": "13ab1b639553f469008de7542fdc19864a64aa2c730d26f0ca50e9708a2adbd5"
+    },
+    "public/data/faellestag/bispebjerg-bakke-13.bin.gz": {
+      "bytes": 1354,
+      "sha256": "515a4e8ce53661dac128914df179e867b7cfad0d588f2e0ddb5b13e001729e44"
+    },
+    "public/data/faellestag/blegdamsvej-21.bin.gz": {
+      "bytes": 1226,
+      "sha256": "f0dedb00d47fba593f2ad211df94bdb9fa92bab08f9ad406d4459d07ac8a8ff1"
+    },
+    "public/data/faellestag/blegdamsvej-3a.bin.gz": {
+      "bytes": 53008,
+      "sha256": "0c2c1835d72afc799d59b32cefb048f9a43e0ab929ae2ece435afa553da57ce4"
+    },
+    "public/data/faellestag/blegdamsvej-6.bin.gz": {
+      "bytes": 4543,
+      "sha256": "4bea86bbfc5cb8257494982386e9fbc7e3e8c3201ce65bb627072123f5de9f96"
+    },
+    "public/data/faellestag/bogtrykkervej-19.bin.gz": {
+      "bytes": 10236,
+      "sha256": "d12d115bc29662b9c7aeb69beae9a0225c57828138aae3ad0786ebe80d834c0b"
+    },
+    "public/data/faellestag/borgmester-jensens-alle-33.bin.gz": {
+      "bytes": 2201,
+      "sha256": "580d5df391e9e3b4446b5c075a55756813bb8871a3a1d7d579d24aa066ba26ff"
+    },
+    "public/data/faellestag/bragesgade-5.bin.gz": {
+      "bytes": 20396,
+      "sha256": "a0ffab4a3adf53ff5716f4f2be1e50601d9ef7be48a5ef4fd0b6abbf7a82aa29"
+    },
+    "public/data/faellestag/brydes-alle-32.bin.gz": {
+      "bytes": 7143,
+      "sha256": "0870624e2c260996c504f00a9424f316592d128c9885a5734d942f492895e659"
+    },
+    "public/data/faellestag/bulowsvej-34b.bin.gz": {
+      "bytes": 8327,
+      "sha256": "5f970da907009d5dca49b42978f10aecc66c8953cff67328fe2abe0c9f1c73aa"
+    },
+    "public/data/faellestag/bygmestervej-10.bin.gz": {
+      "bytes": 2788,
+      "sha256": "635a238facdb5a00b315c29b62de2cae198eeb5ac960d57f9625e0857e8aec33"
+    },
+    "public/data/faellestag/carl-plougs-vej-2a.bin.gz": {
+      "bytes": 6098,
+      "sha256": "21e7ccf00e95b2b88ed1a5553fdcda5b3853762332f7bd15faca807ef34ac1ff"
+    },
+    "public/data/faellestag/charlotte-ammundsens-plads-3.bin.gz": {
+      "bytes": 3162,
+      "sha256": "19bfe93b8347ea9c509c0d09115fa8a97500896f1721ebc893600745400955b9"
+    },
+    "public/data/faellestag/edith-rodes-vej-1.bin.gz": {
+      "bytes": 1818,
+      "sha256": "255dd780f7629aa94b3b91cdec666ba976a7de587e28cda15dbcfb016d8962b8"
+    },
+    "public/data/faellestag/edith-rodes-vej-2.bin.gz": {
+      "bytes": 2020,
+      "sha256": "cfca75b4e494c085c3dcd283178f22e9fbac31c6a560695c2bbfc3866723aa75"
+    },
+    "public/data/faellestag/ekvipagemestervej-12.bin.gz": {
+      "bytes": 22231,
+      "sha256": "96b5be1f902f82798127c4190eb56042b0a3bf9dd83eb14608415337f97714ba"
+    },
+    "public/data/faellestag/enghave-plads-21.bin.gz": {
+      "bytes": 2896,
+      "sha256": "6d43167c92ee88c59a8fc06e2a29a5a97dbbdf99af8d5ce6cbd48eee0832b65a"
+    },
+    "public/data/faellestag/enghavevej-168.bin.gz": {
+      "bytes": 2093,
+      "sha256": "6283ee7631bc3b2d392d2580c3880d1bdd79bf741e00f59137e0f6a1b2c14987"
+    },
+    "public/data/faellestag/enghavevej-47.bin.gz": {
+      "bytes": 2818,
+      "sha256": "51d0bd02555ad407f067e69f862a69b6dac499cd40cdcd91bc44e1d04f63b542"
+    },
+    "public/data/faellestag/enghavevej-90.bin.gz": {
+      "bytes": 6717,
+      "sha256": "be667f01a0a9586952c8fc58a6a40ade7ad29d778c03ca2bb2b9a5d334e3ffb2"
+    },
+    "public/data/faellestag/eskildsgade-17.bin.gz": {
+      "bytes": 1320,
+      "sha256": "8538194e0bfec8d428ce1ba5ce4526a0155b71929f4108702f37b6aa17674cfc"
+    },
+    "public/data/faellestag/fabrikmestervej-3.bin.gz": {
+      "bytes": 32085,
+      "sha256": "9608957e4ba87a54907e2fcf4e058c1ba545cf2a40eb2685cd8ec80291236e75"
+    },
+    "public/data/faellestag/falkoner-plads-2.bin.gz": {
+      "bytes": 4662,
+      "sha256": "12ef0aba63d65cf1edfbf3c2b4a984b455aeadfdc81a599faf4a2ba82d5c32a4"
+    },
+    "public/data/faellestag/franciska-clausens-plads-5.bin.gz": {
+      "bytes": 7249,
+      "sha256": "d9c48ada01da5c8952b451207567e4e69f5348430d2e92de7ca082cea75277b5"
+    },
+    "public/data/faellestag/frederiksborgvej-18.bin.gz": {
+      "bytes": 16220,
+      "sha256": "baa96dc0b08920398306762be2365fe5ddc680c746078c3b92953120aa9a4fc5"
+    },
+    "public/data/faellestag/frederikskaj-10b.bin.gz": {
+      "bytes": 7750,
+      "sha256": "ad801308b3936cc8aea8b4337ba867236a0a1f40a376c48e41a83cc3e5dd016a"
+    },
+    "public/data/faellestag/gasvaerksvej-22.bin.gz": {
+      "bytes": 4252,
+      "sha256": "c6e9b6360a837d57197f40bcfe0def3a8fc619a96007fab08b44388ce2b25e56"
+    },
+    "public/data/faellestag/glentevej-71.bin.gz": {
+      "bytes": 1476,
+      "sha256": "57f5280849d0ff2b0bccd4fe19d91bd6e1203800aedac1c616035c22a809a27d"
+    },
+    "public/data/faellestag/glommensgade-6.bin.gz": {
+      "bytes": 2012,
+      "sha256": "6ed105e4a4efcd245f0162207e2c67d3b29943998e45d31493b21a423641581f"
+    },
+    "public/data/faellestag/gothersgade-130.bin.gz": {
+      "bytes": 1827,
+      "sha256": "285fa8ebbf95ab927f76fbfc746e2c7cdb3485b16e0e492aa32971ce9195c93b"
+    },
+    "public/data/faellestag/grundtvigsvej-11.bin.gz": {
+      "bytes": 3351,
+      "sha256": "9b67f56f90f8f078d1832a1f1707ca165b3e75439f1c053e79b7ad7d9b8ebcdc"
+    },
+    "public/data/faellestag/gullfossgade-2.bin.gz": {
+      "bytes": 1275,
+      "sha256": "00ed60eead8ca7d99c0c9b1089c6119a79e6e805381f3f6bbb355a0a6c9ab7f3"
+    },
+    "public/data/faellestag/gunnar-nu-hansens-plads-1.bin.gz": {
+      "bytes": 4493,
+      "sha256": "ec53ec05137b97985c5d90eb24a703e29e6c49092edf40367c353877e399f233"
+    },
+    "public/data/faellestag/gunnar-nu-hansens-plads-11.bin.gz": {
+      "bytes": 4364,
+      "sha256": "6124347633846f3f6f6abc657faf614c71ceae002124cbaf71c68a0a4cd612e8"
+    },
+    "public/data/faellestag/gunnar-nu-hansens-plads-7.bin.gz": {
+      "bytes": 4940,
+      "sha256": "067a8256ff9c8fea0be4c339c503b099e68954fb02913d7d45a71b4639ebfa0e"
+    },
+    "public/data/faellestag/hans-bogbinders-alle-3.bin.gz": {
+      "bytes": 11734,
+      "sha256": "49b36130b9c83b37485a3ecad7f54d05280a7836fb9ec2825fbe41d10e0d2f1f"
+    },
+    "public/data/faellestag/helgesvej-29.bin.gz": {
+      "bytes": 5478,
+      "sha256": "f42a0d383cae2cd6382cc9f7ce620fab86e2f9f4bd8f184f64cee64d56115242"
+    },
+    "public/data/faellestag/hermodsgade-2.bin.gz": {
+      "bytes": 3959,
+      "sha256": "eaefa116c6fcd96bdce780c06d02b54e6be4d4c4ea15dbea8169d6e7ade1fd4b"
+    },
+    "public/data/faellestag/hoerdumsgade-49.bin.gz": {
+      "bytes": 3501,
+      "sha256": "034c95bb846adc59642e4ba35467c2257bbcad85da6c963c2787d3fbb2b5f9f2"
+    },
+    "public/data/faellestag/holmbladsgade-117.bin.gz": {
+      "bytes": 6339,
+      "sha256": "016778fa6d77bfbf16aff02b26505d719235e1a9536a6b94368b9655d416ce17"
+    },
+    "public/data/faellestag/holmens-kanal-1.bin.gz": {
+      "bytes": 12380,
+      "sha256": "2a1ecfff3b30fb1bdb94b4129676b85e30f6e8ff4dc468a57c26fd879a9e217c"
+    },
+    "public/data/faellestag/homes.bin.gz": {
+      "bytes": 364325,
+      "sha256": "7f64a90f77cda12f89241269617445aab52f381d73ecfdae0b835cf88511b0fb"
+    },
+    "public/data/faellestag/hothers-plads-20.bin.gz": {
+      "bytes": 3216,
+      "sha256": "e1325a42766f84c8fb0446c67ffffa89c8cd452fda0ebe28c5250c75911669e4"
+    },
+    "public/data/faellestag/howitzvej-28.bin.gz": {
+      "bytes": 4833,
+      "sha256": "382d48e838244704f124e80872db56c14ecd810e8eb29691bb2bdb6c18815aa4"
+    },
+    "public/data/faellestag/howitzvej-32a.bin.gz": {
+      "bytes": 2617,
+      "sha256": "d7d59f0b7c5b566d6f447b34f99a9bec4ea019ac6076688b54d1e8c99c4abc07"
+    },
+    "public/data/faellestag/humletorvet-12.bin.gz": {
+      "bytes": 6300,
+      "sha256": "b7a61da31daa09a075fef7606e545c486e4a8969ef05aababeb676dab7f79ef4"
+    },
+    "public/data/faellestag/index.json": {
+      "bytes": 133628,
+      "sha256": "13c97aa9f232d678a22d667fe95a0959394fa0f8354860b2f4d23115d0aef242"
+    },
+    "public/data/faellestag/inge-lehmanns-vej-7.bin.gz": {
+      "bytes": 72896,
+      "sha256": "f164b4e69761ed99c5099372a6f03d1c0743497fc8e6e73b82e46cc3f35c5bca"
+    },
+    "public/data/faellestag/islands-brygge-18.bin.gz": {
+      "bytes": 2374,
+      "sha256": "7cf57383c8fbd398a29060d5308f8d0b1ea691f7f5efd8a852ecd17fd429d7e0"
+    },
+    "public/data/faellestag/islands-brygge-37.bin.gz": {
+      "bytes": 4922,
+      "sha256": "f4f5263123475978b8d7bf7c762cd0ccee60305238722e718ee2264fdfa21f55"
+    },
+    "public/data/faellestag/italiensvej-3.bin.gz": {
+      "bytes": 18754,
+      "sha256": "a9c11ce33259cd8aebeb2489138f458083924ca971066937b47223a977caa368"
+    },
+    "public/data/faellestag/jagtvej-163.bin.gz": {
+      "bytes": 6476,
+      "sha256": "2e0dd83d3d7fb159f2b7b8863d874fbe034c8b784a954446d949de3acc2dc2ae"
+    },
+    "public/data/faellestag/jagtvej-34.bin.gz": {
+      "bytes": 7365,
+      "sha256": "12945be2f0e12c97c6cf155afce728dd5dd951a1ef9d57fd949646eeba329a14"
+    },
+    "public/data/faellestag/jemtelandsgade-3.bin.gz": {
+      "bytes": 2182,
+      "sha256": "ce2a36330d35dbf9b623db38a459eee170887a4b7a7e8216767f5583f9273c7b"
+    },
+    "public/data/faellestag/julius-thomsens-gade-5.bin.gz": {
+      "bytes": 4915,
+      "sha256": "dcf78dc499070010162b130ec6f30910758debc505fe0b1c7bbf482f0ad22dd9"
+    },
+    "public/data/faellestag/karen-blixens-plads-10.bin.gz": {
+      "bytes": 57520,
+      "sha256": "3210bbb12417388b094a230ce043e4ea592173ce6943d6921596d92351f26277"
+    },
+    "public/data/faellestag/kastellet-14b.bin.gz": {
+      "bytes": 1912,
+      "sha256": "f8579fd26e44ec360c7faa518a5d7c7b067f77fb54b686d0985e8ed5902fec54"
+    },
+    "public/data/faellestag/kastellet-6.bin.gz": {
+      "bytes": 1426,
+      "sha256": "9cdd1f6f8f359cb20bd0558936c950455cfc6a07b75427f1ace6e9a4a9dc8220"
+    },
+    "public/data/faellestag/kastelsvej-58.bin.gz": {
+      "bytes": 4983,
+      "sha256": "adcdacb1dcef96c51799d31077c349b7ce420494b709fd411be5ac157509139b"
+    },
+    "public/data/faellestag/kastelsvej-62.bin.gz": {
+      "bytes": 5535,
+      "sha256": "dda8ff34c003a935a2ba5cc4e98ccb1da164ad8e9c3d191135e6cd7e234324bb"
+    },
+    "public/data/faellestag/koedboderne-8.bin.gz": {
+      "bytes": 6656,
+      "sha256": "f27aca265b238792ba2277eec5ff683da774d942d8a7e5d61b3f1217657e7dcc"
+    },
+    "public/data/faellestag/krausesvej-8.bin.gz": {
+      "bytes": 4477,
+      "sha256": "77b59d42934621b12e03c4a16ecc85f7751c0e58d06821ce88adce23045d30bb"
+    },
+    "public/data/faellestag/kristineberg-3.bin.gz": {
+      "bytes": 1346,
+      "sha256": "d09cfca983f76957022fbd3a6cda5250be60ccb2f3b05fd0315956401bfdc0e2"
+    },
+    "public/data/faellestag/kronprinsesse-sofies-vej-31.bin.gz": {
+      "bytes": 1364,
+      "sha256": "f11475c0e9cf1792345433c7eb6c14b6ddfceb880a681d104fe56ef376a158e4"
+    },
+    "public/data/faellestag/kronprinsesse-sofies-vej-35.bin.gz": {
+      "bytes": 2737,
+      "sha256": "1ab2a3bf2015e0a5e1bf34e5d44c40f42dfd19e548c59590ccf385b3d81a52ea"
+    },
+    "public/data/faellestag/kronprinsessegade-29.bin.gz": {
+      "bytes": 2200,
+      "sha256": "cc0cb9de025c8a47fd018b9d93fb4d88382c2667123ac169b0c67d4ac3c38db6"
+    },
+    "public/data/faellestag/krystalgade-15.bin.gz": {
+      "bytes": 1638,
+      "sha256": "096c6bf156339915defd6681f93745424ae4aa1dac037d2940800f78a5aad3af"
+    },
+    "public/data/faellestag/krystalgade-29b.bin.gz": {
+      "bytes": 15220,
+      "sha256": "70b7346c6b6d2312adfe76422257cd7a8015ce9e9904084532f343b65f707346"
+    },
+    "public/data/faellestag/kvaesthusgade-10.bin.gz": {
+      "bytes": 13719,
+      "sha256": "749b03c7db912102cac9bcc57c87a762e0630a637ca9089b0fd9a66f903045bc"
+    },
+    "public/data/faellestag/lundtoftegade-45.bin.gz": {
+      "bytes": 3194,
+      "sha256": "d310aab9c5e4f96346fb7893b132d4026a3ab3d1a8cae146593a5627a13db63c"
+    },
+    "public/data/faellestag/lybaekgade-15.bin.gz": {
+      "bytes": 1637,
+      "sha256": "92849334cc20f21149fb167273bca34ee7d60a9c35bc8829d553d98d41d46d76"
+    },
+    "public/data/faellestag/lybaekgade-18b.bin.gz": {
+      "bytes": 12920,
+      "sha256": "6174a905baefdd190a8cff6405c8970f29bce857baa8ab2853c7e21924f33d76"
+    },
+    "public/data/faellestag/lygten-16.bin.gz": {
+      "bytes": 4016,
+      "sha256": "e478af8972c7fae05aa9f26145c452d6823ca188562726aaf6fb3ca7f58e699b"
+    },
+    "public/data/faellestag/mariendalsvej-21a.bin.gz": {
+      "bytes": 2701,
+      "sha256": "d62029be73801d5a1d755a013dd6233fa97a9c41b1c6b22a9c9d33133c28b5ce"
+    },
+    "public/data/faellestag/mariendalsvej-21c.bin.gz": {
+      "bytes": 4758,
+      "sha256": "e6a955990a373e0c6c8f858ca5e653c108fbe13b7cbd96f2e1898578fcd6783c"
+    },
+    "public/data/faellestag/markmandsgade-15.bin.gz": {
+      "bytes": 2337,
+      "sha256": "907c1ba742d85862991c11eef69789d2d876b53e167416d3f128c583595cf8fc"
+    },
+    "public/data/faellestag/masnedoegade-24.bin.gz": {
+      "bytes": 4183,
+      "sha256": "03413fa711f73313e1bc30e57110de34711efffed230f516667d01c45ffcd853"
+    },
+    "public/data/faellestag/matthaeusgade-33.bin.gz": {
+      "bytes": 5873,
+      "sha256": "22c0b33fdfb2c1a135d0e801720eee878e1f74a57e4467502aa1a5cf6ae4d7b7"
+    },
+    "public/data/faellestag/moellegade-33.bin.gz": {
+      "bytes": 2647,
+      "sha256": "95aaf7172e6cb749bd86ae7e5ae57638fcf695695bab3a2a726c639ca274ba77"
+    },
+    "public/data/faellestag/natalie-zahles-vej-9.bin.gz": {
+      "bytes": 6063,
+      "sha256": "6b093ed9ac9f914b44436f2c0bf81a88c75f73e7b8521a3d3370cd0f96db209a"
+    },
+    "public/data/faellestag/noejsomhedsvej-10.bin.gz": {
+      "bytes": 2676,
+      "sha256": "90fe87e642128fe76a17c87a095a124384887ee494a1f00e2f19851aed13de67"
+    },
+    "public/data/faellestag/noerre-voldgade-34.bin.gz": {
+      "bytes": 2020,
+      "sha256": "0e617faaba095d7c1745d102eb69e08c84babdf110f3caff0a2667720b08c897"
+    },
+    "public/data/faellestag/noerrebrogade-66e.bin.gz": {
+      "bytes": 8390,
+      "sha256": "a2c608e0ab6ac9c3926e4974cf31fe4606753aabd18461033fc3b653a184aca1"
+    },
+    "public/data/faellestag/ny-vestergade-10.bin.gz": {
+      "bytes": 18540,
+      "sha256": "5111300a589fe4cc959eae01be4577597dc52cbf3d8f74c9d77f8626f28871e9"
+    },
+    "public/data/faellestag/nytorv-25.bin.gz": {
+      "bytes": 5959,
+      "sha256": "1d5d9b460b78544d28e9fb32d27c50ac43ab8b9b701bc0399ba0f68f36b25634"
+    },
+    "public/data/faellestag/oehlenschlaegersgade-21b.bin.gz": {
+      "bytes": 1565,
+      "sha256": "1f01fbc409ba6143735419d46db4bdca46fc1f34ee70268a51116d2d98719ae4"
+    },
+    "public/data/faellestag/oehlenschlaegersgade-57.bin.gz": {
+      "bytes": 4371,
+      "sha256": "c43462a5c546a30fc007d178900c724d8def68abd14c746d1b5c8f7234bc62aa"
+    },
+    "public/data/faellestag/oerestads-boulevard-13.bin.gz": {
+      "bytes": 8657,
+      "sha256": "6f3606aec0881e28b1bcb9a938168c8625ab559e81c402d2cf80fb949f805667"
+    },
+    "public/data/faellestag/oeresundsvej-10a.bin.gz": {
+      "bytes": 2731,
+      "sha256": "fd2c364da54a9fe6e06cfe4f0d72ab6dcbc77dec2c5f7820994fb35dd279e3c1"
+    },
+    "public/data/faellestag/oerholmgade-8.bin.gz": {
+      "bytes": 3293,
+      "sha256": "b1a5e8d0246894a83e982cf3373922dcde1a7fbd8c81f58f50bb6fd06790ee6c"
+    },
+    "public/data/faellestag/oester-alle-62.bin.gz": {
+      "bytes": 1571,
+      "sha256": "d9dff818cc6c81fce29e7350bb9dead3cb6c3230d1f5f79955c821e4a02923d3"
+    },
+    "public/data/faellestag/oester-farimagsgade-42.bin.gz": {
+      "bytes": 4906,
+      "sha256": "7dbde1b0b6faa67cfe9df519a70a90f653da3373bf4c624d3693849e00e92ac5"
+    },
+    "public/data/faellestag/oester-soegade-16b.bin.gz": {
+      "bytes": 49424,
+      "sha256": "c0977657b0efab865f3e8ec3e79499941c29a7e1610a8e1ddd06c287bcc77bc3"
+    },
+    "public/data/faellestag/oester-voldgade-10c.bin.gz": {
+      "bytes": 12404,
+      "sha256": "adcaefb4b01948eec3329fd44dbe3571ae3f4aae7c1b8ee24d2a64d54654ef25"
+    },
+    "public/data/faellestag/oester-voldgade-19.bin.gz": {
+      "bytes": 5370,
+      "sha256": "3c4919538c3ac3798d24eb8ab9fd037672ded4949f826c7123f47c5acbba3a46"
+    },
+    "public/data/faellestag/oester-voldgade-3.bin.gz": {
+      "bytes": 1827,
+      "sha256": "4cf71d2cc675437b338a4cfc9cc1585a147d73fecd6b0f2c3d2a97db78c40975"
+    },
+    "public/data/faellestag/oester-voldgade-5b.bin.gz": {
+      "bytes": 5489,
+      "sha256": "e14260da6ca5012f8ff5841785d13892862edaa51e3153450dc4bf715d6201f0"
+    },
+    "public/data/faellestag/oesterbrogade-57.bin.gz": {
+      "bytes": 1497,
+      "sha256": "2f71df8730e1a5435fa8f5fc2fab3eaa779d47f5a3c92b1e0e6242457822aa27"
+    },
+    "public/data/faellestag/otto-moensteds-gade-2.bin.gz": {
+      "bytes": 10184,
+      "sha256": "ea039a6b674b520fbb6ec37afc882432d677cbbcb0ee2b445bc45b579cd4beb6"
+    },
+    "public/data/faellestag/p-knudsens-gade-37b.bin.gz": {
+      "bytes": 10216,
+      "sha256": "44a6b7bc1026ec966f780b432de80deb6b2d6476eae461ed268d4eb3a4cdfeec"
+    },
+    "public/data/faellestag/parmagade-2b.bin.gz": {
+      "bytes": 2420,
+      "sha256": "eada9b3d3c5117bfb285aea8cf8e2ee3bcb8bc2352f057f3f9bd97fd49f60bd8"
+    },
+    "public/data/faellestag/parmagade-8.bin.gz": {
+      "bytes": 3867,
+      "sha256": "3057f3da63daf7e0740cbe6699ca78f27c4ddc884a3def4202df0aaedc32514a"
+    },
+    "public/data/faellestag/per-knutzons-vej-3.bin.gz": {
+      "bytes": 7566,
+      "sha256": "9d0e7f99457a94c97bb505f9508a39f3fe3b4d1ec37b9c85a1ae99e1d3045967"
+    },
+    "public/data/faellestag/peter-vedels-gade-10.bin.gz": {
+      "bytes": 1865,
+      "sha256": "22ffe9f461ec4f36356d0c5e44c7993a51456c6a91900ac089fda3eba918fef1"
+    },
+    "public/data/faellestag/philip-de-langes-alle-4.bin.gz": {
+      "bytes": 7420,
+      "sha256": "07ee891b42d729423870a26cccf8efa08af2a3736b1a8c2058b33da02941f4ca"
+    },
+    "public/data/faellestag/polititorvet-14.bin.gz": {
+      "bytes": 2817,
+      "sha256": "bf9a8127baf095da4ff1f831ab8b4a2709315a75e51e84bd1ec78cb6a76c0951"
+    },
+    "public/data/faellestag/pommernsgade-20.bin.gz": {
+      "bytes": 1673,
+      "sha256": "eacfe81252e4d2674e6d23cc27d33788a35904c5f90e02acf255cc98a7ea7d60"
+    },
+    "public/data/faellestag/prinsesse-charlottes-gade-38.bin.gz": {
+      "bytes": 1646,
+      "sha256": "8d5aad67268f702b2339bda6b7d0b1685d374cadbd0a2ed682f9993ed05261fc"
+    },
+    "public/data/faellestag/prinsessegade-35.bin.gz": {
+      "bytes": 3811,
+      "sha256": "b8c3a867166d6ad68134e71b90a82b124b2d936c7f85325352945208a7748058"
+    },
+    "public/data/faellestag/prinsessegade-45.bin.gz": {
+      "bytes": 2514,
+      "sha256": "b159283b68a2bb153a8e3300aa165d7da7472a5d553cbea538706dec6da4e99d"
+    },
+    "public/data/faellestag/prinsessegade-54a.bin.gz": {
+      "bytes": 1991,
+      "sha256": "af631c8cfd4c39dc53c1725bc3688eb170851fdcecf8f7907a62bc673947eb9e"
+    },
+    "public/data/faellestag/prinsessegade-76.bin.gz": {
+      "bytes": 6729,
+      "sha256": "1c58c8adbe1f9ff16c3bd92a2054d27010576d2d1a66c01776306cef60901732"
+    },
+    "public/data/faellestag/raadmandsgade-11.bin.gz": {
+      "bytes": 2068,
+      "sha256": "a3d62427886ad3de633ad7408d9d1b5b0cd0403e0a1462187a3d9abd495c021d"
+    },
+    "public/data/faellestag/raadmandsgade-22.bin.gz": {
+      "bytes": 4198,
+      "sha256": "f6ebf6ce0a6ab27520476925c931e7a148e81eb6e4458b1af9fe3e930cd826c8"
+    },
+    "public/data/faellestag/ragnhildgade-31.bin.gz": {
+      "bytes": 1768,
+      "sha256": "d8ba76ce82f743d05fa6b7199110f749128fd12b4105c0065db3e23cd5840537"
+    },
+    "public/data/faellestag/randersgade-12.bin.gz": {
+      "bytes": 4467,
+      "sha256": "36e879b7b703e1b9c308161c7eae5ad920f710910babe1031d1be67c9d549587"
+    },
+    "public/data/faellestag/randersgade-38.bin.gz": {
+      "bytes": 1775,
+      "sha256": "3fbe223d3ed64a14d563be5b33e3aac86a8a6ddce13eebfff5bb4867e3ff04e5"
+    },
+    "public/data/faellestag/randersgade-71.bin.gz": {
+      "bytes": 6106,
+      "sha256": "04f6382d41d9d3eddf4a7f799f6a73ae2d07069911a22ffacb7e3eaec3399c48"
+    },
+    "public/data/faellestag/rantzausgade-53.bin.gz": {
+      "bytes": 1561,
+      "sha256": "e6a689b9578e89b01af0f09fa2a7a5d7999a52f0bdadbba337f38e5df6941473"
+    },
+    "public/data/faellestag/rebslagervej-20.bin.gz": {
+      "bytes": 3040,
+      "sha256": "4000571b24f2cfb608f2ee7797bba4bd71d38cf9be31743639de2e8db670dfcb"
+    },
+    "public/data/faellestag/ringkoebinggade-2.bin.gz": {
+      "bytes": 1813,
+      "sha256": "ed83bb522717ee1633d668a4d442fcba924b4474b4eb897393f9b0ab1dcbb5dd"
+    },
+    "public/data/faellestag/rosenoerns-alle-22.bin.gz": {
+      "bytes": 13360,
+      "sha256": "a29d7c6ab258ddbee1385f068f0183d9fe6d71d77d549034309f85553a81f5d1"
+    },
+    "public/data/faellestag/rosenvaengets-hovedvej-16.bin.gz": {
+      "bytes": 1571,
+      "sha256": "3a8ab77081643acbd0f72984d8302e9948cc8ef5e88a9cc5bea8d4c53697b923"
+    },
+    "public/data/faellestag/rosenvaengets-hovedvej-35.bin.gz": {
+      "bytes": 2407,
+      "sha256": "f519f55931fef7b183b476b82e6aa5cbb9b53e122b00d1071085ce6204f999dd"
+    },
+    "public/data/faellestag/rosenvaengets-hovedvej-39.bin.gz": {
+      "bytes": 8296,
+      "sha256": "5397a11b89891f6c941cf6597fd25a5dfea53a2909203eebe0fd0134549d675d"
+    },
+    "public/data/faellestag/rovsingsgade-59.bin.gz": {
+      "bytes": 2741,
+      "sha256": "e7815dd9bff68deb6a0a4bae5a9ea1c645900cd631a001603cfa22e9cf8d4b13"
+    },
+    "public/data/faellestag/rued-langgaards-vej-7.bin.gz": {
+      "bytes": 7641,
+      "sha256": "177181f6bf32151dbc945d6ef246bc676337a0c96776cb72bb1b77402e304778"
+    },
+    "public/data/faellestag/ryesgade-101a.bin.gz": {
+      "bytes": 2141,
+      "sha256": "5381ea0e740402aef30b862f8634c2e375a74e6a5f8db4e2bfbf5bd98277766e"
+    },
+    "public/data/faellestag/sandbjerggade-35.bin.gz": {
+      "bytes": 2739,
+      "sha256": "c68835353870240b4692c92b5a1adcc969c55126bae103fc407555413677f19a"
+    },
+    "public/data/faellestag/sigurdsgade-26.bin.gz": {
+      "bytes": 14364,
+      "sha256": "cdb947238849110bf9d92ff53ec57dd74f971213eb56420da6f3398ef27cae95"
+    },
+    "public/data/faellestag/sigynsgade-81.bin.gz": {
+      "bytes": 2044,
+      "sha256": "8416413561bd89903dbe92e05d986a2537c313339e06cac02226accbfc6847ac"
+    },
+    "public/data/faellestag/sjaeleboderne-1.bin.gz": {
+      "bytes": 4825,
+      "sha256": "ab70daba546f88cc4febe447c82f39ffc0b9e8622455c2c7dcaa60f8c6a5f200"
+    },
+    "public/data/faellestag/sjaellandsgade-10.bin.gz": {
+      "bytes": 2985,
+      "sha256": "0c30cb7a7361f39f8be4b16e2cc046dfeebec874dc956273f85be7ce883eebcc"
+    },
+    "public/data/faellestag/skelbaekgade-1.bin.gz": {
+      "bytes": 4230,
+      "sha256": "c52f0276e9099c444c04f6ced3bf18896323a76a14bee47e5322a48e148fe9df"
+    },
+    "public/data/faellestag/skyttegade-1.bin.gz": {
+      "bytes": 5807,
+      "sha256": "bfac44bb39372fd6aabe6b12e565c56a60eef279ad85a321447e3b304ef1e10c"
+    },
+    "public/data/faellestag/slesvigsgade-4.bin.gz": {
+      "bytes": 5227,
+      "sha256": "f66a7109c31c7c7a7cd22ea812e9ba6d92a3c3a5aa6528be27161ef4d4cfc62c"
+    },
+    "public/data/faellestag/smallegade-3.bin.gz": {
+      "bytes": 9130,
+      "sha256": "12852a086159806ebb87f0a3669c7be5901d87439c71fee553180185974117fc"
+    },
+    "public/data/faellestag/smyrnavej-7.bin.gz": {
+      "bytes": 3223,
+      "sha256": "9cad538cc98120538b7e621b99f5b8c7f38436cd6941e757eeaf66ff9d67ace5"
+    },
+    "public/data/faellestag/snorresgade-12.bin.gz": {
+      "bytes": 3717,
+      "sha256": "cdd9240097a0f8062be5743a79a47e282c303625db5a7bb7f29d8eb9f312c4d7"
+    },
+    "public/data/faellestag/soelvgade-48.bin.gz": {
+      "bytes": 18769,
+      "sha256": "86613d412d772f52b2539e8f317ebe5a241a41a1b939318b715bf55cfa773e39"
+    },
+    "public/data/faellestag/soelvgade-83.bin.gz": {
+      "bytes": 1458,
+      "sha256": "fad9c9dd2147ea254678dc5902461ea95abd04ea250c45d3ada0b8fb727e4d0b"
+    },
+    "public/data/faellestag/solbjergvej-23.bin.gz": {
+      "bytes": 4463,
+      "sha256": "6131b962fe93ee45ad631c943d6e1197f300a2629e61cf5528dca7226e17b13a"
+    },
+    "public/data/faellestag/sortedam-dossering-97.bin.gz": {
+      "bytes": 2600,
+      "sha256": "fb3afa5301ad007abbaec5880864fac2fb7cf4db83282788025137885b3f1c0a"
+    },
+    "public/data/faellestag/staldgade-35.bin.gz": {
+      "bytes": 2157,
+      "sha256": "8632229a3a4fa98a683c9405de4174f18ff51518ef99a23987c1bae64bbf2983"
+    },
+    "public/data/faellestag/stevnsgade-34.bin.gz": {
+      "bytes": 5968,
+      "sha256": "828ac51eb8865c1c392817648d071733601abeac52efe721701db1a36fa37838"
+    },
+    "public/data/faellestag/stockholmsgade-20.bin.gz": {
+      "bytes": 2493,
+      "sha256": "f64e6c03a879864ad975f9dca9cafef04a3850d02f40693157309338cf993ece"
+    },
+    "public/data/faellestag/stoeberigade-1.bin.gz": {
+      "bytes": 8713,
+      "sha256": "9a2155b5442294e484035b816f003fea2e097ec08fa783d0d55defa205244aab"
+    },
+    "public/data/faellestag/stoeberigade-9.bin.gz": {
+      "bytes": 3169,
+      "sha256": "87a0ac92227e0ae2a189029bea33fa7a111ddd11c9a31ef30e55a65e91db4277"
+    },
+    "public/data/faellestag/stormgade-18.bin.gz": {
+      "bytes": 1929,
+      "sha256": "2656dc085ed1380aa13ea9e6bbca3f9f863134aa97bd8c8a09e6d88a24718878"
+    },
+    "public/data/faellestag/strandgade-29.bin.gz": {
+      "bytes": 2704,
+      "sha256": "a81625f28e6e1355b6345194d884ab553221f83b5df2c6ad34566b39d32e94a3"
+    },
+    "public/data/faellestag/studiestraede-52a.bin.gz": {
+      "bytes": 2966,
+      "sha256": "883d0a8833e73a1e7c20f2ce13e6ba3486b2b9bb5ac0d4e4a11f3061a828d2aa"
+    },
+    "public/data/faellestag/sundholmsvej-12.bin.gz": {
+      "bytes": 1962,
+      "sha256": "992039e91c96f5662305abfc90072fd84e09db646933f9f04489e14b013921d5"
+    },
+    "public/data/faellestag/sundholmsvej-42.bin.gz": {
+      "bytes": 3843,
+      "sha256": "49ed38d0ba003a6d248f59d8c7f0fe13483dc73b5a671790aa4d76e912eb9087"
+    },
+    "public/data/faellestag/sundholmsvej-4c.bin.gz": {
+      "bytes": 7335,
+      "sha256": "12f54fe6d9f49d327d4064556e90dd3a3f7a0c24bf4adc5fb6eef91c227d844c"
+    },
+    "public/data/faellestag/sundholmsvej-50.bin.gz": {
+      "bytes": 1879,
+      "sha256": "a31561b448022f5e0ca842f732103b156e01ffecd938a1e3a8723b4d10f75050"
+    },
+    "public/data/faellestag/tagensvej-186h.bin.gz": {
+      "bytes": 2971,
+      "sha256": "c40337a91f7c14e367bf8423682fd08ba75e2e1a88b4f2f7ee49f04915483934"
+    },
+    "public/data/faellestag/teglholm-alle-1.bin.gz": {
+      "bytes": 2936,
+      "sha256": "b0d75a5ed9a823e42ea46b547326f7f9f1e05a4a8c5d5db52515ef646bdbb057"
+    },
+    "public/data/faellestag/thorvaldsensvej-40a.bin.gz": {
+      "bytes": 77376,
+      "sha256": "b823cc0a95424c5933ffac8481f155f42ac26dc07b73a8feb2de0127ec21d9a3"
+    },
+    "public/data/faellestag/tietgensgade-74.bin.gz": {
+      "bytes": 2577,
+      "sha256": "53626099dcf4d4437942e77f2338c8c3c053fcb6f88a98a077d63c9fcb8e624e"
+    },
+    "public/data/faellestag/tingvej-23.bin.gz": {
+      "bytes": 1297,
+      "sha256": "6d6a6df67d599cd88e8f5bb120d25e199c511c942506f5025623814052c3947d"
+    },
+    "public/data/faellestag/toejhusgade-3.bin.gz": {
+      "bytes": 10798,
+      "sha256": "2503462ffa87fc7262a5d24735c57210f0b6e8b0a12ecf04dd90391128a26f64"
+    },
+    "public/data/faellestag/tranehavevej-15.bin.gz": {
+      "bytes": 2833,
+      "sha256": "2b0d0cea2231f54f509d53ace472efc48999994ec5c164a24c959c8f9039db41"
+    },
+    "public/data/faellestag/universitetsparken-13.bin.gz": {
+      "bytes": 98041,
+      "sha256": "d5a888d8efee0b3cf5a91911f2f6d36bffe87380b6c238e9ea5f2adb2af59e8a"
+    },
+    "public/data/faellestag/upsalagade-19.bin.gz": {
+      "bytes": 2527,
+      "sha256": "56a63e4797950f6375f2cc4dd9556c74db04b8442864df0f7e5e5d537ea2fbfd"
+    },
+    "public/data/faellestag/vester-voldgade-74.bin.gz": {
+      "bytes": 13427,
+      "sha256": "09e44c42f69df8665ea212965b05cc9133da294f0ffd623b5cf31752962728cf"
+    },
+    "public/data/faellestag/vestre-kirkegaards-alle-5a.bin.gz": {
+      "bytes": 2521,
+      "sha256": "748c4974c6cc1e1f11def00089b29a8c20ab6754642bfb0aa73f62cdc4716e66"
     },
     "public/data/lae/spots-leaf.bin.gz": {
       "bytes": 1752538,

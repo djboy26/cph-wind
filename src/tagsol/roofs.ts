@@ -37,7 +37,7 @@ export function inside(rings: Float32Array[], x: number, z: number): boolean {
   let on = false; for (const r of rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) on = !on; return on;
 }
 /** Metres from a point to the roof's outline, 0 inside. */
-export function away(r: Roof, x: number, z: number): number {
+export function away(r: Pick<Roof, 'rings'>, x: number, z: number): number {
   if (inside(r.rings, x, z)) return 0; let best = 1e9; const a = r.rings[0];
   for (let i = 0, j = a.length - 2; i < a.length; j = i, i += 2) { const dx = a[i] - a[j], dz = a[i + 1] - a[j + 1], t = Math.max(0, Math.min(1, ((x - a[j]) * dx + (z - a[j + 1]) * dz) / (dx * dx + dz * dz || 1))); best = Math.min(best, Math.hypot(a[j] + dx * t - x, a[j + 1] + dz * t - z)); } return best;
 }

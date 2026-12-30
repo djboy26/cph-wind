@@ -12,6 +12,8 @@
     "build:lae": "tsc -b && vite build --mode lae",
     "prebuild:tagsol": "node scripts/data-pull.mjs",
     "build:tagsol": "tsc -b && vite build --mode tagsol",
+    "prebuild:faellestag": "node scripts/data-pull.mjs",
+    "build:faellestag": "tsc -b && vite build --mode faellestag",
     "build:five": "tsc -b && vite build --mode five",
     "preview": "vite preview",
     "pretest": "node scripts/data-pull.mjs --check",

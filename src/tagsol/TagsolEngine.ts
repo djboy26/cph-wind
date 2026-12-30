@@ -11,8 +11,10 @@ import { ROOF } from '../ride/modelMesh';
 import { HIGH, LOW, RAMP } from './ramp';
 import { inside, type Roof } from './roofs';
 
+/** An outline on the ground. */
+export type Shape = Pick<Roof, 'rings' | 'box'>;
 /** The engine's layer for what lies on top of the city (appEngine.ts). */
-const OVER = 1;
+export const OVER = 1;
 /** A clear day in May, early afternoon: the light is only light here, the numbers are a whole year's. */
 const DAY = new Date('2026-05-20T11:40:00Z');
 const GLASS = '#1c2733', FRAME = '#8f9aa3', EDGE = '#ffffff';
@@ -45,8 +47,10 @@ class Print {
 }
 
 export class TagsolEngine extends AppEngine {
-  private skin: THREE.Mesh | null = null; private print: Print | null = null; private roof: Roof | null = null; private wanted = 0; private readonly fine2: number;
-  private readonly look = { uRamp: { value: RAMP.map(() => new THREE.Color()) }, uGlass: { value: new THREE.Color() }, uFrame: { value: new THREE.Color() }, uEdge: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0.3, 0.9, 0.3) }, uUnadapt: shared.uUnadapt, uMap: { value: null as THREE.Texture | null }, uRect: { value: new THREE.Vector4() } };
+  private skins: THREE.Mesh[] = []; private prints: Print[] = []; private roofs: Roof[] = []; private wanted = 0; private readonly fine2: number;
+  /** The first roof's skin, for the harness. */
+  get skin(): THREE.Mesh | null { return this.skins[0] ?? null; }
+  protected readonly look = { uRamp: { value: RAMP.map(() => new THREE.Color()) }, uGlass: { value: new THREE.Color() }, uFrame: { value: new THREE.Color() }, uEdge: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0.3, 0.9, 0.3) }, uUnadapt: shared.uUnadapt };
 
   constructor(host: HTMLElement, opts: { quality: 'high' | 'low' }) {
     RideEngine.season = 'leaf'; super(host, { quality: opts.quality, reducedMotion: true }); this.fine2 = opts.quality === 'low' ? 1024 : 2048; this.controls.minDistance = 60; this.controls.maxDistance = 9000;
@@ -59,29 +63,34 @@ export class TagsolEngine extends AppEngine {
     super.lightUp(l, w); const L = this.look; if (!L) return; RAMP.forEach((c, i) => beforeTone(c, l.exposure, L.uRamp.value[i])); beforeTone(GLASS, l.exposure, L.uGlass.value); beforeTone(FRAME, l.exposure, L.uFrame.value); beforeTone(EDGE, l.exposure, L.uEdge.value); L.uSunDir.value.copy(l.dir).normalize();
   }
 
-  /** The city's own roof triangles within the outline, a hand's breadth up. */
-  private cutOut(r: Roof): THREE.BufferGeometry | null {
-    const P: number[] = [], N: number[] = [], [x0, z0, x1, z1] = r.box;
+  /** The city's own roof triangles within any of the outlines, a hand's breadth up, and which outline each belongs to. */
+  protected cutOut(list: Shape[], lift = 0.12): { g: THREE.BufferGeometry; of: Uint16Array } | null {
+    const P: number[] = [], N: number[] = [], of: number[] = [], cells = new Map<string, number[]>(), C = 32, X = [0, 0, 0], Y = [0, 0, 0], Z = [0, 0, 0]; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+    list.forEach((r, k) => { const [a, b, c, d] = r.box; x0 = Math.min(x0, a); z0 = Math.min(z0, b); x1 = Math.max(x1, c); z1 = Math.max(z1, d); for (let i = Math.floor(a / C); i <= Math.floor(c / C); i++) for (let j = Math.floor(b / C); j <= Math.floor(d / C); j++) { const q = `${i}_${j}`, l = cells.get(q); if (l) l.push(k); else cells.set(q, [k]); } });
     for (const o of this.model.group.children) {
-      const m = o as THREE.Mesh, g = m.geometry; if (!m.isMesh || !g?.getAttribute('aTag')) continue; const s = g.boundingSphere!, k = m.scale.x; if (Math.hypot(m.position.x - (x0 + x1) / 2, m.position.z - (z0 + z1) / 2) > s.radius * k + 200) continue;
-      const pos = g.getAttribute('position'), nor = g.getAttribute('normal'), col = g.getAttribute('aCol'), ix = g.index!, X = [0, 0, 0], Y = [0, 0, 0], Z = [0, 0, 0];
+      const m = o as THREE.Mesh, g = m.geometry; if (!m.isMesh || !g?.getAttribute('aTag')) continue; const s = g.boundingSphere!, k = m.scale.x, R = s.radius * k, mx = m.position.x, mz = m.position.z; if (mx + R < x0 || mx - R > x1 || mz + R < z0 || mz - R > z1) continue;
+      const pos = g.getAttribute('position'), nor = g.getAttribute('normal'), col = g.getAttribute('aCol'), ix = g.index!;
       for (let i = 0; i < ix.count; i += 3) {
-        const a = ix.getX(i); if (col.getW(a) !== ROOF) continue; const ax = pos.getX(a) * k + m.position.x, az = pos.getZ(a) * k + m.position.z; if (ax < x0 - 1 || ax > x1 + 1 || az < z0 - 1 || az > z1 + 1) continue;
-        for (let c = 0; c < 3; c++) { const v = ix.getX(i + c); X[c] = pos.getX(v) * k + m.position.x; Y[c] = pos.getY(v) * k; Z[c] = pos.getZ(v) * k + m.position.z; }
-        if (!inside(r.rings, (X[0] + X[1] + X[2]) / 3, (Z[0] + Z[1] + Z[2]) / 3)) continue;
-        for (let c = 0; c < 3; c++) { const v = ix.getX(i + c), nx = nor.getX(v), ny = nor.getY(v), nz = nor.getZ(v); P.push(X[c] + nx * 0.12, Y[c] + ny * 0.12, Z[c] + nz * 0.12); N.push(nx, ny, nz); }
+        const a = ix.getX(i); if (col.getW(a) !== ROOF) continue; for (let c = 0; c < 3; c++) { const v = ix.getX(i + c); X[c] = pos.getX(v) * k + mx; Y[c] = pos.getY(v) * k; Z[c] = pos.getZ(v) * k + mz; }
+        const x = (X[0] + X[1] + X[2]) / 3, z = (Z[0] + Z[1] + Z[2]) / 3, near = cells.get(`${Math.floor(x / C)}_${Math.floor(z / C)}`), hit = near?.find((q) => { const b = list[q].box; return x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3] && inside(list[q].rings, x, z); }); if (hit === undefined) continue;
+        for (let c = 0; c < 3; c++) { const v = ix.getX(i + c), nx = nor.getX(v), ny = nor.getY(v), nz = nor.getZ(v); P.push(X[c] + nx * lift, Y[c] + ny * lift, Z[c] + nz * lift); N.push(nx, ny, nz); of.push(hit); }
       }
     }
-    if (!P.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g;
+    if (!P.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return { g, of: Uint16Array.from(of) };
   }
 
-  show(r: Roof | null) {
-    this.roof = r; if (this.skin) { this.scene.remove(this.skin); this.skin.geometry.dispose(); (this.skin.material as THREE.Material).dispose(); this.skin = null; } this.print?.t.dispose(); this.print = null; if (!r) return;
-    this.print = new Print(r, this.fine2); this.print.panels(this.wanted); this.look.uMap.value = this.print.t; this.look.uRect.value.copy(this.print.rect); this.drape();
+  /** One roof, or all the roofs of one owner's site. */
+  show(r: Roof | Roof[] | null) {
+    this.roofs = !r ? [] : Array.isArray(r) ? r : [r]; for (const s of this.skins) { this.scene.remove(s); s.geometry.dispose(); (s.material as THREE.Material).dispose(); } this.skins = []; for (const p of this.prints) p.t.dispose();
+    // Many roofs share the paint one roof gets alone: the same number of dots to the metre on each.
+    const w = (q: Roof) => q.box[2] - q.box[0] + 2, h = (q: Roof) => q.box[3] - q.box[1] + 2, all = this.roofs.reduce((a, q) => a + w(q) * h(q), 0), dots = this.fine2 * Math.sqrt(1.5 / Math.max(1, all));
+    this.prints = this.roofs.map((q) => { const p = new Print(q, this.roofs.length === 1 ? this.fine2 : Math.min(this.fine2, dots * Math.max(w(q), h(q)))); p.panels(this.wanted); return p; }); this.drape();
   }
   private drape() {
-    const g = this.roof && this.cutOut(this.roof); if (!g) return; // the city is not here yet: frame() asks again
-    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.look, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide,
+    this.skins = this.roofs.flatMap((r, i) => { const c = this.cutOut([r]); return c ? [this.clothe(c.g, this.prints[i])] : []; }); // none while the city is not here yet: frame() asks again
+  }
+  private clothe(g: THREE.BufferGeometry, print: Print): THREE.Mesh {
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...this.look, uMap: { value: print.t }, uRect: { value: print.rect } }, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide,
       vertexShader: `varying vec3 vP, vN; void main() { vP = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform vec3 uRamp[5], uGlass, uFrame, uEdge, uSunDir; uniform sampler2D uMap; uniform vec4 uRect; uniform float uUnadapt; varying vec3 vP, vN;
         void main() { vec4 q = texture2D(uMap, (vP.xz - uRect.xy) / uRect.zw); float v = q.r * 4.0; int k = int(min(3.0, floor(v))); vec3 c = mix(uRamp[k], uRamp[k + 1], v - float(k));
@@ -92,13 +101,13 @@ export class TagsolEngine extends AppEngine {
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }` }));
-    m.frustumCulled = false; m.renderOrder = 4; m.layers.set(OVER); this.skin = m; this.scene.add(m);
+    m.frustumCulled = false; m.renderOrder = 4; m.layers.set(OVER); this.scene.add(m); return m;
   }
   /** The first `n` panels, the sunniest places first. */
-  setPanels(n: number) { this.wanted = n; this.print?.panels(n); }
+  setPanels(n: number) { this.wanted = n; for (const p of this.prints) p.panels(n); }
 
   /** Looks at a roof from the south, close enough to count its panels. */
-  visit(r: Roof, instant = false) {
+  visit(r: Pick<Roof, 'box' | 'top'>, instant = false) {
     const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight), v = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), el = THREE.MathUtils.degToRad(50), fx = Math.max(0.35, 1 - this.insets.left / w), fy = Math.max(0.3, 1 - this.insets.bottom / h), W = r.box[2] - r.box[0], H = r.box[3] - r.box[1];
     const D = THREE.MathUtils.clamp(Math.max((W + 18) / (2 * v * (w / h) * fx), ((H + 14) * Math.sin(el) + r.top * 0.8) / (2 * v * fy)) + H * 0.3, 75, 900), az = THREE.MathUtils.degToRad(14), q = new THREE.Vector3((r.box[0] + r.box[2]) / 2, r.top * 0.7, (r.box[1] + r.box[3]) / 2), p = new THREE.Vector3(q.x - Math.sin(az) * Math.cos(el) * D, q.y + Math.sin(el) * D, q.z + Math.cos(az) * Math.cos(el) * D);
     this.moved = false; if (instant) { this.camera.position.copy(p); this.controls.target.copy(q); this.fly = null; } else this.fly = { t: 0, dur: this.quick ? 0.01 : 1.8, p0: this.camera.position.clone(), q0: this.controls.target.clone(), p1: p, q1: q };
@@ -106,9 +115,9 @@ export class TagsolEngine extends AppEngine {
   /** For people who asked for less motion: arrive at once. */
   quick = false;
   /** Which roof a finger on the ground plane really touched: the ray meets a roof before it meets the ground. */
-  touched2(list: Roof[], x: number, z: number): Roof | null {
-    const c = this.camera.position; let best: Roof | null = null, high = -1; for (const r of list) { const k = r.top / c.y; if (k < 1 && r.top > high && inside(r.rings, x + (c.x - x) * k, z + (c.z - z) * k)) { high = r.top; best = r; } } return best;
+  touched2<T extends Shape & { top: number }>(list: T[], x: number, z: number): T | null {
+    const c = this.camera.position; let best: T | null = null, high = -1; for (const r of list) { const k = r.top / c.y; if (k < 1 && r.top > high && inside(r.rings, x + (c.x - x) * k, z + (c.z - z) * k)) { high = r.top; best = r; } } return best;
   }
 
-  override frame(dt: number, draw = true) { if (this.roof && !this.skin && this.tick % 10 === 0) this.drape(); super.frame(dt, draw); }
+  override frame(dt: number, draw = true) { if (this.roofs.length && !this.skins.length && this.tick % 10 === 0) this.drape(); super.frame(dt, draw); }
 }

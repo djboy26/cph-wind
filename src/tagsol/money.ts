@@ -8,7 +8,7 @@ import { PANEL_KW, type Roof } from './roofs';
 /** Installers' own published prices for a finished plant, VAT included, kW and kr (energisparer.dk Nov 2026 for 4 and 10 kW, smartsolar.dk Oct 2026 for 25 to 80 kW, the middle of each range). */
 const PRICE: [number, number][] = [[4, 53_000], [10, 130_000], [25, 235_000], [40, 355_000], [60, 507_500], [80, 660_000]];
 /** Share of the price each year for service, insurance and a new inverter once. */
-const UPKEEP = 0.01;
+export const UPKEEP = 0.01;
 export const YEARS = 25;
 /** Panels lose about 0.4 % a year: the average year of 25. */
 const LASTING = 1 - 0.004 * ((YEARS - 1) / 2);

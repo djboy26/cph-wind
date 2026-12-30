@@ -192,6 +192,22 @@ def main():
     by = {b['id']: b for b in bs}; pickle.dump((recs, by), open(os.path.join(tempfile.gettempdir(), 'tagsol-recs.pkl'), 'wb')); print(len(recs), 'roofs')
     write(recs, by)
 
+def square_pack(name, i, j, L, out=None):
+    """The roofs of one square, in metres from its middle, to one file. How far the outlines reach past the square comes back."""
+    ox, oz = (i + .5) * SQ, (j + .5) * SQ; A = defaultdict(list); names = []; numbers = []; reach = 0
+    for r, b, x, z in L:
+        for ringll in b['ll'][:1 + len(b['utm']) - 1]:
+            p = np.array(ringll[:-1]); q = np.round(np.c_[(p[:, 0] - LON0) * KX - ox, -(p[:, 1] - LAT0) * KZ - oz] * 20).astype('i2'); A['rn'].append(len(q)); A['ring'].append(q.ravel()); reach = max(reach, np.abs(q / 20).max() - SQ / 2)
+        A['rings'].append(len(b['utm'])); h, w = r['y'].shape
+        # The scan's grid is turned 3 degrees against the app's: where its corner and its two sides lie in the app's metres.
+        e, nn = np.array([r['e0'], r['e0'] + 100, r['e0']]), np.array([r['n1'], r['n1'], r['n1'] - 100]); lo, la = GEO.transform(e, nn); X, Z = (lo - LON0) * KX - ox, -(la - LAT0) * KZ - oz
+        A['grid'] += [X[0], Z[0], (X[1] - X[0]) / 100, (Z[1] - Z[0]) / 100, (X[2] - X[0]) / 100, (Z[2] - Z[0]) / 100]; A['size'] += [w, h]; A['sun'].append(r['y'].ravel())
+        m = sorted(r['mods'], key=lambda m: (-round(m[3] / 40), m[2], m[4], m[5])); A['mods'].append(len(m)); A['m'] += [v for q in m for v in (round(q[0] * 20), round(q[1] * 20))]; A['my'] += [min(255, round(q[3] / YU)) for q in m]; A['mp'] += [q[2] for q in m]
+        A['planes'].append(len(r['planes'])); A['p'] += [v for q in r['planes'] for v in q]; A['floors'].append(min(255, round(r['floors']))); A['top'].append(round(r['top'] * 10)); A['foot'].append(round(r['area'])); names.append(label(b['at'])); numbers.append(doors(b['at'])); A['home'].append(int(b['kind'] != 'yes'))
+    c = lambda k, t: (np.concatenate(A[k]) if A[k] and isinstance(A[k][0], np.ndarray) else np.array(A[k])).astype(t)
+    pack(os.path.join(out or OUT, name + '.bin.gz'), dict(rings=c('rings', 'u1'), rn=c('rn', 'u2'), ring=c('ring', 'i2'), grid=c('grid', 'f4'), size=c('size', 'u2'), sun=c('sun', 'u1'), mods=c('mods', 'u2'), m=c('m', 'i2'), my=c('my', 'u1'), mp=c('mp', 'u1'), planes=c('planes', 'u1'), p=c('p', 'f4'), floors=c('floors', 'u1'), top=c('top', 'u2'), foot=c('foot', 'u2'), home=c('home', 'u1')), dict(names=names, doors=numbers))
+    return reach
+
 def write(recs, by):
     os.makedirs(OUT, exist_ok=True); [os.remove(os.path.join(OUT, f)) for f in os.listdir(OUT) if f.endswith('.bin.gz')]; sq = defaultdict(list); n = 0
     for r in recs:
@@ -201,18 +217,7 @@ def write(recs, by):
         c = b['utm'][0].mean(0); lo, la = GEO.transform(*c); x, z = (lo - LON0) * KX, -(la - LAT0) * KZ; r['floors'] = floors; sq[(math.floor(x / SQ), math.floor(z / SQ))].append((r, b, x, z)); n += 1
     reach = 0; keys = []
     for (i, j), L in sorted(sq.items()):
-        ox, oz = (i + .5) * SQ, (j + .5) * SQ; A = defaultdict(list); names = []; numbers = []
-        for r, b, x, z in L:
-            for ringll in b['ll'][:1 + len(b['utm']) - 1]:
-                p = np.array(ringll[:-1]); q = np.round(np.c_[(p[:, 0] - LON0) * KX - ox, -(p[:, 1] - LAT0) * KZ - oz] * 20).astype('i2'); A['rn'].append(len(q)); A['ring'].append(q.ravel()); reach = max(reach, np.abs(q / 20).max() - SQ / 2)
-            A['rings'].append(len(b['utm'])); h, w = r['y'].shape
-            # The scan's grid is turned 3 degrees against the app's: where its corner and its two sides lie in the app's metres.
-            e, nn = np.array([r['e0'], r['e0'] + 100, r['e0']]), np.array([r['n1'], r['n1'], r['n1'] - 100]); lo, la = GEO.transform(e, nn); X, Z = (lo - LON0) * KX - ox, -(la - LAT0) * KZ - oz
-            A['grid'] += [X[0], Z[0], (X[1] - X[0]) / 100, (Z[1] - Z[0]) / 100, (X[2] - X[0]) / 100, (Z[2] - Z[0]) / 100]; A['size'] += [w, h]; A['sun'].append(r['y'].ravel())
-            m = sorted(r['mods'], key=lambda m: (-round(m[3] / 40), m[2], m[4], m[5])); A['mods'].append(len(m)); A['m'] += [v for q in m for v in (round(q[0] * 20), round(q[1] * 20))]; A['my'] += [min(255, round(q[3] / YU)) for q in m]; A['mp'] += [q[2] for q in m]
-            A['planes'].append(len(r['planes'])); A['p'] += [v for q in r['planes'] for v in q]; A['floors'].append(min(255, round(r['floors']))); A['top'].append(round(r['top'] * 10)); A['foot'].append(round(r['area'])); names.append(label(b['at'])); numbers.append(doors(b['at'])); A['home'].append(int(b['kind'] != 'yes'))
-        c = lambda k, t: (np.concatenate(A[k]) if A[k] and isinstance(A[k][0], np.ndarray) else np.array(A[k])).astype(t)
-        pack(os.path.join(OUT, f'{i}_{j}.bin.gz'), dict(rings=c('rings', 'u1'), rn=c('rn', 'u2'), ring=c('ring', 'i2'), grid=c('grid', 'f4'), size=c('size', 'u2'), sun=c('sun', 'u1'), mods=c('mods', 'u2'), m=c('m', 'i2'), my=c('my', 'u1'), mp=c('mp', 'u1'), planes=c('planes', 'u1'), p=c('p', 'f4'), floors=c('floors', 'u1'), top=c('top', 'u2'), foot=c('foot', 'u2'), home=c('home', 'u1')), dict(names=names, doors=numbers)); keys.append(f'{i}_{j}')
+        reach = max(reach, square_pack(f'{i}_{j}', i, j, L)); keys.append(f'{i}_{j}')
     json.dump(dict(square=SQ, reach=round(float(reach) + 1), kwp=KWP, unit=YU, roofs=n, squares=keys), open(os.path.join(OUT, 'index.json'), 'w'), separators=(',', ':')); print(n, 'roofs written in', len(keys), 'squares, reach', reach)
 
 if __name__ == '__main__': main()
